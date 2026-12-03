@@ -49,7 +49,7 @@ No tux3, `ping -c 2 172.16.71.1` deve responder.
 /ip firewall nat print
 ```
 `[PRINT]` `ip address print` + `ip route print` (pergunta: rota estática num router comercial).
-`[PRINT]` `ip firewall nat print`: deve existir a regra 0 `srcnat masquerade`. Se não existir:
+`[PRINT]` `ip firewall nat print`: deve existir a regra 0 `srcnat masquerade`. Se não existir (só nesse caso; se adicionares uma 2.ª regra, o `disable 0` do 5.2 deixa de chegar):
 ```
 /ip firewall nat add chain=srcnat action=masquerade out-interface=ether1
 ```
@@ -182,7 +182,7 @@ Deve responder. `[PRINT]` terminal. Guardar `exp4_nat_on.pcapng`.
 /ip firewall nat disable 0
 /ip firewall nat print
 ```
-`[PRINT]` regra marcada com X (desativada).
+`[PRINT]` **todas** as regras srcnat marcadas com X. Se houver mais do que uma (ex.: regra 1 `out-interface=ether1` adicionada à mão), desativar também: `/ip firewall nat disable 1`. Uma regra ativa chega para o NAT continuar a funcionar.
 
 ### 5.3 Sem NAT
 Captura no tux3, depois:
@@ -196,7 +196,7 @@ Sem resposta. Porquê: o pacote chega ao servidor com origem 172.16.70.1 (rede p
 ### 5.4 Voltar a ligar o NAT (necessário para as Exp 5 e 6)
 ```
 # RC
-/ip firewall nat enable 0
+/ip firewall nat enable 0   # basta uma regra masquerade ativa
 ```
 No tux3, `ping -c 2 172.16.1.10` deve responder outra vez.
 
