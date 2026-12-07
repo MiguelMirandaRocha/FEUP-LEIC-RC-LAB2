@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RC Lab 2 Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study: a lab manual you read top to bottom, calm and exact
+   IDEA the network engineer's bench binder: one topology sheet per experiment, colour-coded like patch cables
+   PICTURE the full lab topology drawn large, then redrawn per experiment as it grows; sequence charts for every exchange
+   COLOUR white / near-black, concrete planes; bridgeY0 blue, bridgeY1 orange, lab net magenta; safety yellow only on the bench inputs
+   TYPE Hanken Grotesk for everything, JetBrains Mono for commands
+   LAYOUT top band: title + bench inputs + big topology; then a sticky row of section links; one reading column, wide figures */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecebe6);--mute:light-dark(#5a5a55,#a8a79f);
+--plane:light-dark(#eeeeea,#262624);--plane2:light-dark(#d8d8d4,#34342f);--line:light-dark(#cfcfca,#3d3d38);
+--y0:light-dark(#1f5fd1,#6c9cff);--y1:light-dark(#c9530a,#ff9a52);--lab:light-dark(#b1246b,#f06aa8);--mg:light-dark(#77776f,#9b9a91);
+--hi:#ffe600;--ok:light-dark(#17803d,#4fd182);--bad:light-dark(#c2261d,#ff7a70);--code:light-dark(#f4f4f1,#222220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:600}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:600;margin-bottom:.4em}
+h3{font-size:22px;font-weight:600;margin:2.2em 0 .6em;padding-top:.8em;border-top:1px solid var(--line)}
+h4{font-size:17px;font-weight:600;margin:1.4em 0 .4em}
+p,ul,ol,dl{margin:.6em 0}
+a{color:inherit}
+code,pre,kbd{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+:not(pre)>code{background:var(--code);padding:.08em .35em;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1120px;margin:0 auto}
+.read{max-width:760px}
+.top{background:var(--plane)}
+.topgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.lede{font-size:18px;max-width:62ch;color:var(--mute)}
+.bench{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.bench label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+.bench input{font:600 16px "JetBrains Mono",monospace;width:5.2em;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+.bench input#y{background:var(--hi);color:#141414;border-color:#141414;width:4.2em}
+.bench .hint{flex:1 1 220px;font-size:14px;color:var(--mute);margin:0}
+.btn{font:600 14px "Hanken Grotesk",sans-serif;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--plane2)}.btn:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid var(--y0);outline-offset:2px}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);white-space:nowrap}
+nav.toc a{flex:none;text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--plane)}nav.toc a.on{background:var(--ink);color:var(--bg)}
+nav.toc .sc{font-weight:500;opacity:.7;margin-left:4px}
+.scroll{overflow-x:auto}
+section.part{border-top:6px solid var(--plane2)}
+section.part.alt{background:var(--plane)}
+.sub{color:var(--mute);font-size:18px;max-width:64ch}
+.fig{margin:18px 0}
+.fig .scroll svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px;max-width:70ch}
+svg text{font-family:"Hanken Grotesk",sans-serif;font-size:13px;fill:currentColor}
+svg .mono{font-family:"JetBrains Mono",monospace;font-size:11.5px}
+svg .lbl{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.alt svg .lbl{stroke:var(--plane)}
+.code{margin:12px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--code)}
+.code-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px 4px 12px;font:600 13px "Hanken Grotesk",sans-serif;color:var(--mute);border-bottom:1px solid var(--line)}
+.code-h button{font:600 13px "Hanken Grotesk",sans-serif;border:0;background:transparent;color:var(--ink);padding:6px 10px;border-radius:6px;cursor:pointer;min-height:32px}
+.code-h button:hover{background:var(--plane2)}
+pre{margin:0;padding:12px 14px;overflow-x:auto;line-height:1.5}
+pre .c{color:var(--mute)}
+.note{border-left:4px solid var(--y0);background:color-mix(in srgb,var(--y0) 8%,transparent);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0}
+.note.warn{border-color:var(--y1);background:color-mix(in srgb,var(--y1) 10%,transparent)}
+.note.plan{border-color:var(--lab);background:color-mix(in srgb,var(--lab) 9%,transparent)}
+.note>:first-child{margin-top:0}.note>:last-child{margin-bottom:0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--plane)}
+.alt th{background:var(--plane2)}
+td code{white-space:nowrap}
+.k3{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;margin:14px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}
+.card h4{margin-top:0}
+.stack-layers{display:grid;gap:4px;margin:14px 0;max-width:640px}
+.stack-layers div{display:grid;grid-template-columns:7.5em 1fr;gap:10px;align-items:center;padding:8px 12px;border-radius:6px;background:var(--plane2);font-size:15px}
+.stack-layers b{font-weight:600}
+.route{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0;counter-reset:st}
+.route span{flex:1 1 9em;background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--y0);border-radius:6px;padding:8px 10px;font-size:14px}
+.route span b{display:block;font-size:15px}
+.route span i{font-style:normal;color:var(--bad);font-size:13px}
+dl.qa dt{font-weight:600;margin-top:1.1em}
+dl.qa dd{margin:.3em 0 0 0;padding-left:14px;border-left:2px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.quiz{margin-top:14px;border:2px solid var(--ink);border-radius:12px;padding:16px;background:var(--bg)}
+.quiz-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.quiz-h strong{font-size:18px}
+.score{font-weight:600;font-variant-numeric:tabular-nums}
+.q{padding:14px 0;border-top:1px solid var(--line)}
+.q p.qt{font-weight:600;margin:0 0 8px}
+.opts{display:grid;gap:6px}
+.opt{display:grid;grid-template-columns:2em 1fr;gap:6px;align-items:start;text-align:left;font:inherit;font-size:15.5px;color:var(--ink);background:var(--plane);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;min-height:44px}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt b{font-weight:700}
+.opt:disabled{cursor:default}
+.opt.right{background:color-mix(in srgb,var(--ok) 16%,var(--bg));border-color:var(--ok)}
+.opt.wrong{background:color-mix(in srgb,var(--bad) 14%,var(--bg));border-color:var(--bad)}
+.expl{margin-top:8px;font-size:15px;padding:8px 12px;border-radius:8px;background:var(--plane)}
+.expl[hidden]{display:none}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--plane2);color:var(--ink);vertical-align:middle}
+footer{color:var(--mute);font-size:14px}
+.decode{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.decode .addr{grid-column:1/-1;font:600 clamp(24px,4vw,38px)/1.2 "JetBrains Mono",monospace;letter-spacing:-.02em}
+.decode .addr span{padding:0 .08em;border-radius:4px}
+.k-fix{color:var(--mute)}.k-y{background:var(--hi);color:#141414}.k-lan0{color:var(--y0)}.k-lan1{color:var(--y1)}.k-host{text-decoration:underline 3px;text-underline-offset:6px}
+.walk{border:2px solid var(--ink);border-radius:12px;padding:16px;margin:16px 0;background:var(--bg)}
+.walk-ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.walk-ctl .btn:disabled{opacity:.35;cursor:default}
+.walk-ctl .n{font-weight:600;font-variant-numeric:tabular-nums;min-width:5.5em}
+.dots{display:flex;flex-wrap:wrap;gap:4px}
+.dots button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--plane);color:var(--ink);font:600 12px "Hanken Grotesk",sans-serif;cursor:pointer;padding:0}
+.dots button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.st{display:none}.st.on{display:block}
+.st h4{margin-top:.4em;font-size:20px}
+.st svg text{font-size:14px;fill:var(--ink)}
+.pkt{margin:12px 0;max-width:760px}
+.pkt .eth{border:2px dashed var(--mute);border-radius:10px;padding:8px 12px}
+.pkt .ip{border:2px solid var(--ink);border-radius:8px;padding:8px 12px;margin-top:8px;background:var(--plane)}
+.pkt .lab{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);display:block}
+.pkt mark,.walk mark{background:var(--hi);color:#141414;padding:0 .25em;border-radius:3px}
+.rt{font:14px/1.5 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:8px;overflow:hidden;max-width:620px;margin:10px 0}
+.rt div{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:8px;padding:5px 10px;border-top:1px solid var(--line)}
+.rt div:first-child{border-top:0;font-family:"Hanken Grotesk",sans-serif;font-weight:600;color:var(--mute)}
+.rt .hit{background:var(--plane2);box-shadow:inset 5px 0 0 var(--hi);font-weight:600}
+.pkt .in{border:1.5px solid var(--line);border-radius:6px;padding:6px 10px;margin-top:8px;background:var(--bg);font-size:15px}
+.k-lab{color:var(--lab)}
+.st pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+@media(min-width:1000px){.topgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}.topgrid>figure{grid-column:1/-1}}
+@media(max-width:600px){body{font-size:16px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l) " ";font-weight:600;color:var(--mute)}td code{white-space:normal}}
+@media(prefers-reduced-motion:no-preference){.opt{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+ <div class="wrap topgrid">
+  <div>
+   <h1>Computer Networks, Lab 2: the whole lab in one place</h1>
+   <p class="lede">For each part: the theory first, then what the experiment does, the commands we ran, what we saw, the guide's questions answered, and a quiz. Covers the FTP download application (Part 1) and Experiments 1 to 6 (Part 2).</p>
+  </div>
+  <div>
+   <div class="bench" id="bench">
+    <label>Bench Y<input id="y" inputmode="numeric" placeholder="Y" maxlength="2" aria-label="Bench number Y"></label>
+    <label>tux{Y}3 E1<input id="p3" inputmode="numeric" aria-label="Switch port of tuxY3 E1"></label>
+    <label>tux{Y}4 E1<input id="p4" inputmode="numeric" aria-label="Switch port of tuxY4 E1"></label>
+    <label>tux{Y}4 E2<input id="p4b" inputmode="numeric" aria-label="Switch port of tuxY4 E2"></label>
+    <label>tux{Y}2 E1<input id="p2" inputmode="numeric" aria-label="Switch port of tuxY2 E1"></label>
+    <label>RC ether2<input id="prc" inputmode="numeric" aria-label="Switch port of RC ether2"></label>
+    <p class="hint">Leave Y empty to read the generic form (172.16.Y0.1). Type a number to rewrite every address and command on the page, e.g. for the demo's new bridge addresses. The other boxes are switch ports (etherN).</p>
+   </div>
+  </div>
+  <figure class="fig" style="margin:0">
+   <div class="scroll"><div class="topo" data-exp="6" data-mgmt="1"></div></div>
+   <figcaption>The final network (Exp 6). Each colour is one LAN; tux{Y}4 and RC are the routers between them. The dashed grey line is the management network every tux also sits on.</figcaption>
+  </figure>
+ </div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="scroll" id="toc">
+ <a href="#overview">Overview</a><a href="#part1">Part 1: FTP app</a><a href="#exp1">Exp 1</a><a href="#exp2">Exp 2</a><a href="#exp3">Exp 3</a><a href="#exp4">Exp 4</a><a href="#exp5">Exp 5</a><a href="#exp6">Exp 6</a><a href="#demo">Demo checklist</a><a href="#cheat">Cheat sheet</a>
+</div></nav>
+
+<!-- ================= OVERVIEW ================= -->
+<section id="overview" class="band part">
+<div class="wrap">
+ <h2>Overview: the lab, the bench, the addresses</h2>
+ <div class="read">
+ <p>The lab has two parts. <b>Part 1</b> is a C program, <code>download</code>, that fetches one file from an FTP server. <b>Part 2</b> builds a small network step by step on the bench (three Linux PCs, a MikroTik switch, a MikroTik router) and studies the packets at each step. In the final experiment the program from Part 1 runs on that network.</p>
+ <p><b>Y is your bench number.</b> Addresses are built by gluing digits: with Y = 7, <code>172.16.Y0.0/24</code> is <code>172.16.70.0/24</code>; with Y = 12 it is <code>172.16.120.0/24</code>. For the demo the teacher announces <i>different</i> bridge addresses, so you must know the logic, not the numbers.</p>
+ <div class="note"><p>Experiments 1 to 3 were done on bench 7 and Experiments 4 to 5 on bench 12. MAC addresses, TTLs and DNS IDs quoted under “What we observed” are the real ones from our captures; addresses are written in Y form.</p></div>
+ </div>
+
+ <h3>The equipment</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Device</th><th>Interfaces</th><th>Role in the lab</th></tr></thead>
+  <tbody>
+  <tr><td>tux{Y}3</td><td><code>if_e1</code> → 172.16.{Y}0.1<br><code>if_mng</code> → 10.227.20.{Y}3</td><td>The client. Runs pings, Wireshark and the download app.</td></tr>
+  <tr><td>tux{Y}4</td><td><code>if_e1</code> → 172.16.{Y}0.254<br><code>if_e2</code> → 172.16.{Y}1.253</td><td>Linux PC that becomes a router between the two bench LANs (Exp 3).</td></tr>
+  <tr><td>tux{Y}2</td><td><code>if_e1</code> → 172.16.{Y}1.1<br><code>if_mng</code> → 10.227.20.{Y}2</td><td>Host on the second LAN; second downloader in Exp 6.</td></tr>
+  <tr><td>Switch (MikroTik CRS326)</td><td>ether1 … ether24, console</td><td>Split into two bridges = two separate LANs (Exp 2).</td></tr>
+  <tr><td>RC (MikroTik RB3011)</td><td><code>ether2</code> → 172.16.{Y}1.254<br><code>ether1</code> → 172.16.1.{Y}1</td><td>Commercial router: static routes and NAT to the lab network (Exp 4).</td></tr>
+  <tr><td>FTP server</td><td>172.16.1.10 (ftp.netlab.fe.up.pt)</td><td>Target of the downloads; lab network 172.16.1.0/24, gateway 172.16.1.254.</td></tr>
+  <tr><td>DNS server</td><td>10.227.20.3 (ns1.netlab.fe.up.pt)</td><td>On the management network; used from Exp 5.</td></tr>
+  </tbody></table></div>
+ <div class="read">
+ <p><b>The management network</b> (<code>10.227.20.0/24</code>, interface <code>if_mng</code>) is always there. It has a <b>default route</b> via <code>10.227.20.254</code>, so anything a tux has no specific route for goes out that way. That fact explains several surprises (Exp 2, Exp 5). Never touch <code>if_mng</code>: it is how you <code>ssh</code> between tuxes.</p>
+ <p>The guide's slide labels RC's lab-side address as “.Y1”; its config example uses <code>172.16.1.Y9</code>. We used <code>172.16.1.{Y}1</code>. Either works if it is unique on 172.16.1.0/24.</p>
+ </div>
+
+ <h3>Getting to a console, and resetting everything</h3>
+ <div class="read">
+ <p>The switch and RC are configured through a <b>serial console</b>. On the patch panel, connect <b>cross pc</b> to the serial port of the tux you are sitting at, and <b>cross cons</b> to either <b>SW cons</b> (switch) or <b>MTIK cons</b> (router). Open <b>GTKterm</b> on <code>/dev/ttyS0</code> at <b>115200</b> baud, press Enter, log in as <code>admin</code> with an empty password. To talk to the other device, move the cross cons cable.</p>
+ </div>
+ <pre data-h="switch and RC (GTKterm)">/system reset-configuration
+<span class="c"># answer y, wait for the reboot</span></pre>
+ <pre data-h="each tux">sudo ip addr flush dev if_e1; sudo ip addr flush dev if_e2; sudo ip neigh flush all
+<span class="c"># "systemctl restart networking" does NOT remove addresses and routes added with ifconfig/route</span></pre>
+ <div class="read">
+ <div class="note warn"><p>If the MikroTik prompt shows <code>&gt;&gt;</code> and auto-completes everything (e.g. <code>ether</code> → <code>internal-path-cost</code>), it is in hotlock mode: press <kbd>Ctrl+V</kbd> (or F7) to turn it off.</p></div>
+ <p>To drive everything from one tux: GTKterm for the consoles, plus <code>ssh -x netedu@10.227.20.{Y}3</code> and <code>ssh -x netedu@10.227.20.{Y}4</code> for the other tuxes.</p>
+ </div>
+
+ <h3>Foundations used everywhere</h3>
+ <div class="read">
+ <p><b>Layers and encapsulation.</b> Each layer wraps the one above in its own header. On the wire you always see the same nesting, and each header has a field that says what is inside it. This is called <b>demultiplexing</b>.</p>
+ </div>
+ <div class="stack-layers">
+  <div style="background:color-mix(in srgb,var(--lab) 18%,var(--plane2))"><b>Application</b><span>FTP, DNS, HTTP… (FTP control = port 21)</span></div>
+  <div style="background:color-mix(in srgb,var(--y1) 18%,var(--plane2))"><b>Transport</b><span>TCP or UDP header: <b>port</b> picks the process (21 FTP, 23 Telnet, 53 DNS)</span></div>
+  <div style="background:color-mix(in srgb,var(--y0) 18%,var(--plane2))"><b>Network</b><span>IP header: <b>Protocol</b> picks the transport (1 ICMP, 2 IGMP, 6 TCP, 17 UDP)</span></div>
+  <div><b>Link</b><span>Ethernet header: <b>EtherType</b> picks the network protocol (0x0800 IPv4, 0x0806 ARP, 0x8035 RARP)</span></div>
+ </div>
+ <div class="read">
+ <p><b>IP addresses</b> are 32 bits: a network part and a host part. Classes (A–E) fixed the split; today <b>CIDR</b> writes it as a prefix length: <code>/24</code> = mask <code>255.255.255.0</code>, so <code>172.16.{Y}0.0/24</code> has hosts .1 to .254 and the <b>broadcast address</b> <code>172.16.{Y}0.255</code>. Two hosts talk directly only if they are in the same network; otherwise they need a <b>router</b>.</p>
+ <p><b>IP header fields</b> to know: Version, IHL (header length in 32-bit words, 20–60 bytes), Type of Service, Total Length (≤ 65535), Identification / DF / MF / Fragment Offset (fragmentation), <b>TTL</b> (decremented by each router; packet dropped at 0), <b>Protocol</b>, header checksum, Source and Destination address, Options (e.g. Record Route).</p>
+ <p><b>Ethernet frames</b> carry a 6-byte destination MAC, 6-byte source MAC and 2-byte EtherType (14-byte header), then 46–1500 bytes of payload and a 4-byte FCS. The minimum frame is 64 bytes with FCS; Wireshark shows it as 60, because the NIC strips the FCS. <code>ff:ff:ff:ff:ff:ff</code> is broadcast. Values up to 1500 in the type field mean IEEE 802.3 length instead of a type (0x0800 = 2048 is above that, so they never clash); cards must receive both formats and send Ethernet (DIX) by default.</p>
+ </div>
+</div>
+</section>
+
+<!-- ================= PART 1 ================= -->
+<section id="part1" class="band part alt">
+<div class="wrap">
+ <h2>Part 1: the FTP download application</h2>
+ <p class="sub">Write <code>download ftp://[&lt;user&gt;:&lt;password&gt;@]&lt;host&gt;/&lt;url-path&gt;</code>: one file, FTP as in RFC 959, URL syntax as in RFC 1738. Success saves the file in the current directory; failure says which phase failed.</p>
+
+ <h3>Theory</h3>
+ <div class="read">
+ <h4>Client–server over TCP/IP</h4>
+ <p>A <b>server</b> waits on a well-known port; a <b>client</b> connects to it. A TCP connection is identified by the pair of sockets (IP, port) on each side, so one server port can hold many clients. The client's port is an <b>ephemeral</b> port chosen by the kernel.</p>
+
+ <h4>Berkeley sockets in C</h4>
+ <p>A socket is a file descriptor for one end of a connection. For a TCP client you only need three calls: <code>socket(AF_INET, SOCK_STREAM, 0)</code>, <code>connect()</code> with the server address, then <code>send()</code>/<code>recv()</code> (or <code>write</code>/<code>read</code>), and finally <code>close()</code>. A TCP server adds <code>bind()</code>, <code>listen()</code> and <code>accept()</code>; UDP uses <code>sendto()</code>/<code>recvfrom()</code> with no connection.</p>
+ <ul>
+  <li><code>recv()</code> returns the number of bytes read, <b>0 when the peer closed the connection</b>, -1 on error. It may return fewer bytes than asked: TCP is a byte stream with no message boundaries.</li>
+  <li>The address goes in <code>struct sockaddr_in</code> (<code>sin_family = AF_INET</code>, <code>sin_port</code>, <code>sin_addr</code>), cast to <code>struct sockaddr *</code>.</li>
+  <li><b>Byte order:</b> network order is big-endian; x86 is little-endian. Use <code>htons()</code> for ports, <code>htonl()</code> for 32-bit values, and <code>ntohs()</code>/<code>ntohl()</code> back. <code>inet_addr()</code> / <code>inet_ntoa()</code> convert dotted text ↔ 32-bit address.</li>
+  <li><b>Name resolution:</b> <code>gethostbyname(name)</code> asks DNS (through <code>/etc/resolv.conf</code>) and returns a <code>struct hostent</code>; the first address is <code>h_addr_list[0]</code> (macro <code>h_addr</code>). It does not connect anything.</li>
+ </ul>
+
+ <h4>URLs (RFC 1738)</h4>
+ <p><code>ftp://user:password@host/url-path</code>. The <code>user:password@</code> part is optional; without it, log in as <code>anonymous</code> (any password, often an e-mail). Special characters are escaped as <code>%XX</code> (hex), e.g. <code>%40</code> = <code>@</code>. The file name to save is the last component of the path.</p>
+
+ <h4>FTP (RFC 959)</h4>
+ <p>FTP uses <b>two TCP connections</b>: a <b>control connection</b> to port 21 carrying text commands and replies (each line ends in <code>\r\n</code>), and a separate <b>data connection</b> per transfer. In <b>active mode</b> (<code>PORT</code>) the server connects back to the client from port 20, which fails behind NAT. In <b>passive mode</b> (<code>PASV</code>) the server opens a port and the client connects to it, which is what we use.</p>
+ <p>Every reply begins with a three-digit code. The first digit is the class:</p>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Class</th><th>Meaning</th><th>Examples in our session</th></tr></thead>
+  <tbody>
+   <tr><td><code>1yz</code></td><td>Preliminary: OK so far, another reply will follow</td><td><code>150 Opening BINARY mode data connection</code></td></tr>
+   <tr><td><code>2yz</code></td><td>Completed successfully</td><td><code>220</code> ready, <code>230</code> logged in, <code>200</code> TYPE ok, <code>227</code> passive, <code>226</code> transfer complete, <code>221</code> goodbye</td></tr>
+   <tr><td><code>3yz</code></td><td>Intermediate: send the next command</td><td><code>331 Please specify the password</code></td></tr>
+   <tr><td><code>4yz</code></td><td>Transient failure, may retry</td><td><code>425</code> can't open data connection, <code>421</code> service not available</td></tr>
+   <tr><td><code>5yz</code></td><td>Permanent failure</td><td><code>530</code> login incorrect, <code>550</code> file not found</td></tr>
+  </tbody></table></div>
+ <div class="read">
+ <p><b>Multi-line replies</b> start with <code>xyz-</code> (hyphen) and end at a line that starts with the same code and a <b>space</b>: <code>220-Welcome</code> … <code>220 </code>. A reply may also arrive split across several TCP segments, so read line by line until the last line is found.</p>
+ <p><b>The 227 reply</b>: <code>227 Entering Passive Mode (h1,h2,h3,h4,p1,p2)</code>. IP = h1.h2.h3.h4, port = <b>p1 × 256 + p2</b>. The guide's example: <code>(193,137,29,15,198,138)</code> → 198 × 256 + 138 = <b>50826</b>.</p>
+ </div>
+
+ <h3>What the application does</h3>
+ <figure class="fig">
+  <div class="scroll"><div class="seq" data-seq="ftp"></div></div>
+  <figcaption>One successful download. Control connection in black, data connection in blue. The server closes the data connection after the last byte; that close is how the client knows the file is complete.</figcaption>
+ </figure>
+ <div class="read"><p>Our <code>main.c</code> runs these phases in order. If one fails it prints <code>Error: &lt;phase&gt; failed (&lt;server reply&gt;)</code>, closes both sockets and deletes the partial file.</p></div>
+ <div class="route">
+  <span><b>URL parsing</b>parse_url()<br><i>invalid URL</i></span>
+  <span><b>Connection</b>gethostbyname, connect :21, expect 220</span>
+  <span><b>Login</b>USER → 331 → PASS → 230</span>
+  <span><b>Binary mode</b>TYPE I → 200</span>
+  <span><b>Passive mode</b>PASV → 227, connect data</span>
+  <span><b>Retrieval</b>RETR → 150 (1yz)</span>
+  <span><b>Transfer</b>recv() until 0, fwrite</span>
+  <span><b>Completion</b>226 (or 250)</span>
+  <span><b>Quit</b>QUIT → 221</span>
+ </div>
+
+ <h3>How we built it</h3>
+ <div class="read"><p>Three source files: <code>url.c</code> (parsing and <code>%XX</code> decoding), <code>ftp.c</code> (connect, read reply, send command, parse PASV) and <code>main.c</code> (the phases). The key pieces:</p></div>
+ <pre data-h="src/ftp.c: connect_to()">struct hostent *h = gethostbyname(host);          <span class="c">/* DNS via /etc/resolv.conf */</span>
+struct sockaddr_in addr;
+memset(&amp;addr, 0, sizeof(addr));
+addr.sin_family = AF_INET;
+addr.sin_port = htons(port);                        <span class="c">/* network byte order */</span>
+memcpy(&amp;addr.sin_addr, h-&gt;h_addr_list[0], sizeof(addr.sin_addr));
+int sock = socket(AF_INET, SOCK_STREAM, 0);         <span class="c">/* TCP */</span>
+connect(sock, (struct sockaddr *)&amp;addr, sizeof(addr));</pre>
+ <pre data-h="src/ftp.c: ftp_read_reply(), multi-line handling">if (line[3] == '-') {                     <span class="c">/* "220-..." starts a multi-line reply */</span>
+    memcpy(code, line, 3);
+    do {
+        read_line(sock, line, sizeof(line));
+    } while (!(strncmp(line, code, 3) == 0 &amp;&amp; (line[3] == ' ' || line[3] == '\0')));
+}                                         <span class="c">/* ...until "220 " with a space */</span></pre>
+ <pre data-h="src/ftp.c: parse_pasv()">sscanf(p, "(%d,%d,%d,%d,%d,%d)", &amp;h1, &amp;h2, &amp;h3, &amp;h4, &amp;p1, &amp;p2);
+snprintf(ip, ip_size, "%d.%d.%d.%d", h1, h2, h3, h4);
+*port = p1 * 256 + p2;</pre>
+ <pre data-h="src/main.c: the transfer loop">snprintf(cmd, sizeof(cmd), "RETR %s", url.path);
+code = ftp_command(ctrl, cmd, reply, sizeof(reply));
+if (code / 100 != 1) return fail("file retrieval (RETR)", reply);   <span class="c">/* expect 150/125 */</span>
+while ((n = recv(data, buf, sizeof(buf), 0)) &gt; 0)                  <span class="c">/* 0 = server closed */</span>
+    fwrite(buf, 1, n, out);
+close(data);
+code = ftp_read_reply(ctrl, reply, sizeof(reply));                  <span class="c">/* 226 */</span></pre>
+ <div class="read">
+ <p>Notes on design choices: the data connection is opened <b>before</b> <code>RETR</code> (the server may wait for it before answering 150). The password is masked in the log (<code>&gt; PASS ****</code>). Writes loop to handle partial <code>send()</code>. Replies are read one byte at a time, which is slow but never reads past the end of a reply.</p>
+ <h4>Build and run</h4>
+ </div>
+ <pre data-h="any Linux machine">make                                   <span class="c"># gcc -Wall -Wextra -o bin/download src/*.c</span>
+./bin/download ftp://ftp.up.pt/pub/debian/README
+./bin/download ftp://rcom:rcom@ftp.netlab.fe.up.pt/ftp/pipe.txt</pre>
+ <div class="read">
+ <h4>Trying FTP by hand first (class 1)</h4>
+ <p>Telnet sends what you type followed by CRLF, so it can speak FTP. Open the control connection, ask for PASV, compute the port, open the data connection in a second terminal, then send RETR in the first.</p>
+ </div>
+ <pre data-h="terminal 1">telnet ftp.up.pt 21
+USER anonymous            <span class="c"># 331</span>
+PASS anonymous@           <span class="c"># 230</span>
+TYPE I                    <span class="c"># 200</span>
+PASV                      <span class="c"># 227 Entering Passive Mode (193,137,29,15,198,138)</span>
+RETR README               <span class="c"># after terminal 2 connects: 150 ... 226</span>
+QUIT                      <span class="c"># 221</span></pre>
+ <pre data-h="terminal 2">telnet 193.137.29.15 50826   <span class="c"># 198*256+138; the file's bytes appear here</span></pre>
+
+ <h3>What we observed (tests)</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Test</th><th>Result</th></tr></thead>
+  <tbody>
+  <tr><td>No argument, malformed URLs, unknown host, wrong password, missing file</td><td>Each fails with the right phase name; no partial file left.</td></tr>
+  <tr><td><code>ftp.up.pt</code> README</td><td>Multi-line 220 greeting handled; file identical to <code>curl</code>'s.</td></tr>
+  <tr><td><code>ftp.up.pt</code> ls-lR.gz (16 MB)</td><td>Same SHA-256 as the original.</td></tr>
+  <tr><td><code>ftp.bit.nl</code> 100 MB test file</td><td>104 857 600 bytes received.</td></tr>
+  <tr><td>AddressSanitizer / UBSan build</td><td>No errors.</td></tr>
+  <tr><td>NetLab server from the tux, anonymous and <code>rcom:rcom</code></td><td>Both work (tested 3 Dec 2026, see Exp 6).</td></tr>
+  </tbody></table></div>
+ <div class="read"><p class="note warn">Quirks met: <code>test.rebex.net</code> resets the connection after PASS from outside networks (curl too); <code>arch-0.8-base-i686.iso</code> no longer exists on ftp.up.pt (550).</p></div>
+ <div class="quiz" data-quiz="p1"></div>
+</div>
+</section>
+
+<!-- ================= EXP 1 ================= -->
+<section id="exp1" class="band part">
+<div class="wrap">
+ <h2>Experiment 1: configure an IP network</h2>
+ <p class="sub">Two PCs on one switch, one subnet. Learn how a ping really travels: ARP first, then ICMP.</p>
+
+ <h3>Theory</h3>
+ <div class="read">
+ <h4>Configuring an interface</h4>
+ <p><code>ifconfig if_e1 172.16.{Y}0.1/24</code> gives the interface an address and mask (and brings it up). As a side effect the kernel adds a <b>connected route</b>: “172.16.{Y}0.0/24 is reachable directly on if_e1”. <code>route -n</code> shows the forwarding table (numeric, no DNS); <code>ifconfig</code> or <code>ip a</code> shows the MAC address (<code>ether …</code>).</p>
+ <h4>ARP: from IP to MAC</h4>
+ <p>To send an IP packet on Ethernet you need the receiver's MAC. The <b>Address Resolution Protocol</b> asks for it:</p>
+ <ul>
+  <li><b>Request</b>, sent to broadcast <code>ff:ff:ff:ff:ff:ff</code>: “Who has 172.16.{Y}0.254? Tell 172.16.{Y}0.1”. Inside the ARP payload the target MAC is <code>00:00:00:00:00:00</code> because it is unknown.</li>
+  <li><b>Reply</b>, sent <b>unicast</b> to the asker (the replier learned its MAC from the request): “172.16.{Y}0.254 is at ec:75:…”.</li>
+  <li>The answer is stored in the <b>ARP cache</b> (<code>arp -a</code>) for a while; <code>arp -d &lt;ip&gt;</code> deletes an entry so you can watch ARP again. Linux later sends unicast ARP requests to check that cached entries are still valid.</li>
+ </ul>
+ <p>ARP sits directly on Ethernet (EtherType 0x0806), not on IP. An ARP packet is 28 bytes; with the 14-byte Ethernet header that is 42 bytes, padded to the 60-byte minimum on the wire.</p>
+ <h4>ICMP and ping</h4>
+ <p>ICMP (IP protocol 1) carries control messages. <code>ping</code> sends <b>Echo Request (type 8)</b> and expects <b>Echo Reply (type 0)</b>, one per second, with the same identifier and an increasing sequence number. Linux's default ping is 56 data bytes: 56 + 8 ICMP + 20 IP = 84 bytes of IP, + 14 Ethernet = <b>98 bytes</b> in Wireshark.</p>
+ <h4>Loopback</h4>
+ <p><code>lo</code> (127.0.0.1) is a virtual interface that hands packets back to the same host without touching any network. Local processes use it to talk over TCP/IP, and you can test the stack without a cable.</p>
+ </div>
+
+ <h3>What the experiment does</h3>
+ <figure class="fig"><div class="scroll"><div class="topo" data-exp="1"></div></div>
+ <figcaption>tux{Y}3 and tux{Y}4 on the switch's default bridge: one LAN, 172.16.{Y}0.0/24.</figcaption></figure>
+ <div class="read"><ol>
+  <li>Connect E1 of tux{Y}3 and tux{Y}4 to the switch; configure <code>if_e1</code> on both with <code>ifconfig</code>.</li>
+  <li>Write down the IP and MAC of each interface; check connectivity with <code>ping</code>.</li>
+  <li>Inspect <code>route -n</code> and <code>arp -a</code>; delete the ARP entry on tux{Y}3 (<code>arp -d</code>).</li>
+  <li>Capture on tux{Y}3.if_e1 with Wireshark while tux{Y}3 pings tux{Y}4; save the log.</li>
+ </ol></div>
+
+ <h3>How we did it</h3>
+ <div class="read"><p>Cables: tux{Y}3 E1 → ether{P3}, tux{Y}4 E1 → ether{P4} (both in the default bridge after the reset).</p></div>
+ <pre data-h="tux{Y}3">sudo ifconfig if_e1 172.16.{Y}0.1/24
+ifconfig if_e1                    <span class="c"># note IP and MAC</span>
+ping -c 4 172.16.{Y}0.254
+route -n; arp -a
+sudo arp -d 172.16.{Y}0.254          <span class="c"># empty the cache, then start Wireshark on if_e1</span>
+ping -c 5 172.16.{Y}0.254            <span class="c"># capture → exp1_ping.pcapng</span></pre>
+ <pre data-h="tux{Y}4">sudo ifconfig if_e1 172.16.{Y}0.254/24
+ifconfig if_e1; route -n; arp -a</pre>
+
+ <h3>What we observed</h3>
+ <figure class="fig"><div class="scroll"><div class="seq" data-seq="arp"></div></div>
+ <figcaption>exp1_ping.pcapng, filter <code>arp || icmp</code>. The broadcast happens once; after that everything is unicast.</figcaption></figure>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Interface</th><th>IP</th><th>MAC (bench 7)</th></tr></thead>
+  <tbody><tr><td>tux{Y}3 if_e1</td><td>172.16.{Y}0.1/24</td><td><code>ec:75:0c:c2:3c:ab</code></td></tr>
+  <tr><td>tux{Y}4 if_e1</td><td>172.16.{Y}0.254/24</td><td><code>ec:75:0c:c2:26:6a</code></td></tr></tbody></table></div>
+
+ <h3>Guide questions</h3>
+ <dl class="qa read">
+  <dt>What are the ARP packets and what are they used for?</dt><dd>ARP maps an IP address to the MAC address on the local network. With an empty cache tux{Y}3 broadcasts “Who has 172.16.{Y}0.254?” and tux{Y}4 answers in unicast with its MAC; the answer goes into the cache (<code>arp -a</code>).</dd>
+  <dt>What are the MAC and IP addresses of ARP packets and why?</dt><dd>Request: source ec:75:0c:c2:3c:ab (172.16.{Y}0.1) → destination ff:ff:ff:ff:ff:ff; target MAC 00:00:00:00:00:00 and target IP 172.16.{Y}0.254, because the MAC is what is unknown. Reply: source ec:75:0c:c2:26:6a (172.16.{Y}0.254) → tux{Y}3 in unicast, since tux{Y}4 already knows who asked.</dd>
+  <dt>What packets does the ping command generate?</dt><dd>ICMP Echo Request (type 8) and Echo Reply (type 0), one pair per second, same identifier, increasing sequence number.</dd>
+  <dt>What are the MAC and IP addresses of the ping packets?</dt><dd>Request 172.16.{Y}0.1 → 172.16.{Y}0.254, ec:75:0c:c2:3c:ab → ec:75:0c:c2:26:6a; reply the other way round. Same network, so the destination MAC is the final host's.</dd>
+  <dt>How to determine if a receiving Ethernet frame is ARP, IP, ICMP?</dt><dd>EtherType in the Ethernet header: 0x0806 = ARP, 0x0800 = IPv4. For IPv4, the IP Protocol field: 1 = ICMP (6 = TCP, 17 = UDP).</dd>
+  <dt>How to determine the length of a receiving frame?</dt><dd>Wireshark's Length column (“98 bytes on wire”). From the headers: IP Total Length 84 (20 IP + 8 ICMP + 56 data) + 14 Ethernet = 98. Received ARP frames are 60 bytes because of Ethernet minimum-size padding.</dd>
+  <dt>What is the loopback interface and why is it important?</dt><dd>The virtual interface <code>lo</code> (127.0.0.1) delivers traffic to the same host without a network. It allows testing the TCP/IP stack and communication between local processes.</dd>
+ </dl>
+ <div class="quiz" data-quiz="e1"></div>
+</div>
+</section>
+
+<!-- ================= EXP 2 ================= -->
+<section id="exp2" class="band part alt">
+<div class="wrap">
+ <h2>Experiment 2: two bridges in one switch</h2>
+ <p class="sub">Cut the switch into two independent LANs and prove it with broadcasts.</p>
+
+ <h3>Theory</h3>
+ <div class="read">
+ <h4>What a switch (bridge) does</h4>
+ <p>A switch forwards Ethernet frames at layer 2. It <b>learns</b> which MAC lives behind which port from the source address of each frame it receives, then sends unicast frames only to the right port. Frames to unknown MACs and <b>broadcast</b> frames are <b>flooded</b> to every port of the bridge. The set of ports a broadcast reaches is a <b>broadcast domain</b>, which is the same as one LAN / one IP subnet.</p>
+ <h4>Bridges in RouterOS</h4>
+ <p>A MikroTik switch can hold several software <b>bridges</b>. Each bridge is a separate switch: frames never cross from one bridge to another (only a router could connect them). After a reset every port belongs to the default bridge <code>bridge</code>. A port belongs to <b>one bridge at a time</b>, so you remove it from the default bridge before adding it to yours. This is the same idea as VLANs: one physical box, several logical LANs.</p>
+ <h4>Broadcast ping</h4>
+ <p><code>ping -b 172.16.{Y}0.255</code> sends echo requests to the subnet's broadcast address, carried in frames to <code>ff:ff:ff:ff:ff:ff</code>. Every host in the broadcast domain receives them; a host answers only if <code>net.ipv4.icmp_echo_ignore_broadcasts=0</code> (Linux's usual default is 1, ignore).</p>
+ <h4>Why ping to the other LAN “disappears”</h4>
+ <p>A host with no route to a network uses its default route. On the tuxes that is <code>10.227.20.254</code> via <code>if_mng</code>, so a ping to 172.16.{Y}1.1 leaves through the management network and is lost; nothing appears on <code>if_e1</code>. <code>ip route get &lt;ip&gt;</code> shows which route a destination will use.</p>
+ </div>
+
+ <h3>What the experiment does</h3>
+ <figure class="fig"><div class="scroll"><div class="topo" data-exp="2"></div></div>
+ <figcaption>bridge{Y}0 holds tux{Y}3 and tux{Y}4; bridge{Y}1 holds tux{Y}2 alone. tux{Y}4's E2 is not connected yet.</figcaption></figure>
+ <div class="read"><ol>
+  <li>Connect and configure E1 of tux{Y}2; note its IP and MAC.</li>
+  <li>Create bridge{Y}0 and bridge{Y}1; move each tux's port from the default bridge into the right one.</li>
+  <li>Capture on tux{Y}3: ping tux{Y}4, then ping tux{Y}2.</li>
+  <li>Capture on all three tuxes while tux{Y}3 does <code>ping -b 172.16.{Y}0.255</code>; then again while tux{Y}2 does <code>ping -b 172.16.{Y}1.255</code>.</li>
+ </ol></div>
+
+ <h3>How we did it</h3>
+ <div class="read"><p>Cable: tux{Y}2 E1 → ether{P2}. Tip: the port numbers to use are the ones whose LEDs are lit on the switch.</p></div>
+ <pre data-h="tux{Y}2">sudo ifconfig if_e1 172.16.{Y}1.1/24</pre>
+ <pre data-h="switch (GTKterm)">/interface bridge add name=bridge{Y}0
+/interface bridge add name=bridge{Y}1
+/interface bridge port remove [find interface=ether{P3}]
+/interface bridge port remove [find interface=ether{P4}]
+/interface bridge port remove [find interface=ether{P2}]
+/interface bridge port add bridge=bridge{Y}0 interface=ether{P3}
+/interface bridge port add bridge=bridge{Y}0 interface=ether{P4}
+/interface bridge port add bridge=bridge{Y}1 interface=ether{P2}
+/interface bridge port print brief</pre>
+ <pre data-h="tux{Y}3 (capture on if_e1 → exp2_ping.pcapng)">sudo arp -d 172.16.{Y}0.254
+ping -c 5 172.16.{Y}0.254          <span class="c"># 0% loss</span>
+ping -c 5 172.16.{Y}1.1            <span class="c"># 100% loss</span>
+ip route get 172.16.{Y}1.1         <span class="c"># via 10.227.20.254 dev if_mng</span>
+ping -b 172.16.{Y}0.255            <span class="c"># captures on all 3 tuxes → exp2_bcast_tux3_tuxN</span></pre>
+ <pre data-h="tux{Y}2">ping -b 172.16.{Y}1.255            <span class="c"># captures on all 3 tuxes → exp2_bcast_tux2_tuxN</span></pre>
+
+ <h3>What we observed</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Who pinged</th><th>Seen on tux{Y}3</th><th>Seen on tux{Y}4</th><th>Seen on tux{Y}2</th></tr></thead>
+  <tbody>
+   <tr><td>tux{Y}3: <code>ping -b 172.16.{Y}0.255</code></td><td>7 requests to ff:ff:ff:ff:ff:ff + 7 replies</td><td>7 requests + 7 replies (tux{Y}4 answered)</td><td>nothing (same period captured)</td></tr>
+   <tr><td>tux{Y}2: <code>ping -b 172.16.{Y}1.255</code></td><td>nothing</td><td>nothing</td><td>10 requests, no reply (alone in bridge{Y}1)</td></tr>
+   <tr><td>tux{Y}3: <code>ping 172.16.{Y}1.1</code></td><td colspan="3">100% loss; no packet on if_e1 at all. The request left through if_mng via the default route.</td></tr>
+  </tbody></table></div>
+ <div class="read"><p>tux{Y}2 if_e1 MAC on bench 7: <code>ec:75:0c:c2:3c:d1</code>.</p></div>
+
+ <h3>Guide questions</h3>
+ <dl class="qa read">
+  <dt>How to configure bridge{Y}0?</dt><dd>Create it (<code>/interface bridge add name=bridge{Y}0</code>), remove the ports of tux{Y}3 and tux{Y}4 from the default bridge (<code>/interface bridge port remove [find interface=etherN]</code>) and add them to bridge{Y}0 (<code>/interface bridge port add bridge=bridge{Y}0 interface=etherN</code>). Check with <code>/interface bridge port print brief</code>.</dd>
+  <dt>How many broadcast domains are there? How can you conclude it from the logs?</dt><dd>Two, one per bridge. The broadcast from tux{Y}3 appears only in the captures of tux{Y}3 and tux{Y}4; the broadcast from tux{Y}2 only in tux{Y}2's. Broadcasts never cross from one bridge to the other.</dd>
+ </dl>
+ <div class="quiz" data-quiz="e2"></div>
+</div>
+</section>
+
+<!-- ================= EXP 3 ================= -->
+<section id="exp3" class="band part">
+<div class="wrap">
+ <h2>Experiment 3: a Linux PC as a router</h2>
+ <p class="sub">Connect the two LANs through tux{Y}4 and follow a packet across the router: IP addresses stay, MAC addresses change.</p>
+
+ <h3>Start here: Exp 3 in pictures</h3>
+ <div class="read">
+ <h4>How to read every address in this experiment</h4>
+ <p>All the IPs look alike, but each one has only two parts that matter:</p>
+ </div>
+ <div class="decode">
+  <div class="addr"><span class="k-fix">172.16.</span><span class="k-y">{Y}</span><span class="k-lan0">0</span><span class="k-fix">.</span><span class="k-host">254</span></div>
+  <div class="card"><b class="k-fix">172.16.</b> is the same in every address. Ignore it.</div>
+  <div class="card"><b><span class="k-y">{Y}</span></b> is your bench number. Bench 12 gives 172.16.<b>12</b>0.254, with the LAN digit glued on right after it.</div>
+  <div class="card">The <b>digit right after {Y}</b> says <b>which LAN</b>: <b class="k-lan0">0 = blue LAN</b> (bridge{Y}0), <b class="k-lan1">1 = orange LAN</b> (bridge{Y}1).</div>
+  <div class="card">The <b class="k-host">last number</b> says <b>which machine</b>: <b>.1</b> = the PC on that LAN, <b>.254</b> / <b>.253</b> = the router's door into that LAN.</div>
+ </div>
+ <div class="read">
+ <p>So there are only <b>four addresses</b> to keep in your head. tux{Y}4 is the router, and it has two of them because it has <b>one network card in each LAN</b>:</p>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Machine</th><th>Role</th><th>Blue LAN (…{Y}<b class="k-lan0">0</b>.x)</th><th>Orange LAN (…{Y}<b class="k-lan1">1</b>.x)</th></tr></thead>
+  <tbody>
+  <tr><td data-l="Machine"><b>tux{Y}3</b></td><td data-l="Role">PC that sends the ping</td><td data-l="Blue"><code>.{Y}0.1</code> · MAC 3c:ab</td><td data-l="Orange">not connected</td></tr>
+  <tr><td data-l="Machine"><b>tux{Y}4</b></td><td data-l="Role">the router (two cards)</td><td data-l="Blue"><code>.{Y}0.254</code> on if_e1 · MAC 26:6a</td><td data-l="Orange"><code>.{Y}1.253</code> on if_e2 · MAC 2d:ca</td></tr>
+  <tr><td data-l="Machine"><b>tux{Y}2</b></td><td data-l="Role">PC that receives the ping</td><td data-l="Blue">not connected</td><td data-l="Orange"><code>.{Y}1.1</code> · MAC 3c:d1</td></tr>
+  </tbody></table></div>
+ <div class="read">
+ <h4>The idea in one picture: a letter inside an envelope</h4>
+ <p>An <b>IP packet</b> is a letter addressed <b>from tux{Y}3 to tux{Y}2</b>. That address is written once and never changes. An <b>Ethernet frame</b> is the envelope that carries the letter across <b>one LAN only</b>. The router is a post office: it opens the envelope, reads the letter's address, and puts the letter in a <b>new envelope</b> for the next LAN. It also ticks a counter on the letter (<b>TTL</b>, 64 → 63) so letters can't loop forever.</p>
+ <p>Step through one ping below. The <mark style="background:var(--hi);color:#141414;padding:0 .25em;border-radius:3px">yellow</mark> fields are the ones that just changed.</p>
+ </div>
+ <div class="walk" id="walk3"></div>
+
+ <h3>Theory</h3>
+ <div class="read">
+ <h4>Hosts vs routers</h4>
+ <p>A host drops packets that are not addressed to it. A <b>router</b> has interfaces in several networks and <b>forwards</b> packets between them. On Linux, forwarding is a switch: <code>sysctl net.ipv4.ip_forward=1</code>. The <code>iptables</code> FORWARD chain must also let the packets through (<code>-P FORWARD ACCEPT</code> sets the default policy, <code>-F FORWARD</code> flushes any rule that could drop them).</p>
+ <h4>The forwarding table</h4>
+ <p>Each entry in <code>route -n</code> has <b>Destination</b> + <b>Genmask</b> (the network), <b>Gateway</b> (next hop, <code>0.0.0.0</code> = directly connected), <b>Flags</b> (U up, G uses a gateway, H host route), Metric, and <b>Iface</b> (the outgoing interface). For each packet the kernel picks the matching entry with the <b>longest prefix</b>; <code>0.0.0.0/0</code> (default) matches everything and is the last resort. A gateway must be on a network you are directly connected to.</p>
+ <h4>What happens hop by hop (summary of the walkthrough above)</h4>
+ <ul>
+  <li>tux{Y}3 sees that 172.16.{Y}1.1 is not local, finds the route via 172.16.{Y}0.254 and ARPs for the <b>gateway</b>, not for tux{Y}2.</li>
+  <li>The frame goes to tux{Y}4's if_e1 MAC, with IP destination still 172.16.{Y}1.1.</li>
+  <li>tux{Y}4 decrements <b>TTL</b> (64 → 63), recomputes the IP checksum, ARPs for 172.16.{Y}1.1 on if_e2 and sends a <b>new Ethernet frame</b> from its if_e2 MAC to tux{Y}2's MAC.</li>
+  <li>ARP never crosses a router: each LAN resolves only its own next hop.</li>
+ </ul>
+ <p><code>icmp_echo_ignore_broadcasts=0</code> lets tux{Y}4 answer broadcast pings; the guide asks for it so broadcasts can be studied, it is not needed for forwarding.</p>
+ </div>
+
+ <h3>What the experiment does</h3>
+ <figure class="fig"><div class="scroll"><div class="topo" data-exp="3"></div></div>
+ <figcaption>tux{Y}4 now has a foot in each LAN: if_e1 = .{Y}0.254 in bridge{Y}0, if_e2 = .{Y}1.253 in bridge{Y}1.</figcaption></figure>
+ <div class="read"><ol>
+  <li>Configure tux{Y}4's if_e2 and plug E2 into bridge{Y}1; enable IP forwarding, disable echo-ignore-broadcast, open iptables FORWARD.</li>
+  <li>Note the MAC and IP of tux{Y}4's two interfaces.</li>
+  <li>Add routes on tux{Y}3 and tux{Y}2 so each can reach the other; look at <code>route -n</code> on all three.</li>
+  <li>Capture on tux{Y}3 while it pings 172.16.{Y}0.254, 172.16.{Y}1.253 and 172.16.{Y}1.1.</li>
+  <li>Capture on both of tux{Y}4's interfaces (two Wireshark windows), clear ARP on all tuxes, ping tux{Y}2 from tux{Y}3.</li>
+ </ol></div>
+
+ <h3>How we did it</h3>
+ <div class="read"><p>Cable: tux{Y}4 E2 → ether{P4b}.</p></div>
+ <pre data-h="switch">/interface bridge port remove [find interface=ether{P4b}]
+/interface bridge port add bridge=bridge{Y}1 interface=ether{P4b}</pre>
+ <pre data-h="tux{Y}4">sudo ifconfig if_e2 172.16.{Y}1.253/24
+sudo sysctl net.ipv4.ip_forward=1
+sudo sysctl net.ipv4.icmp_echo_ignore_broadcasts=0
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -F FORWARD</pre>
+ <pre data-h="tux{Y}3">sudo route add -net 172.16.{Y}1.0/24 gw 172.16.{Y}0.254</pre>
+ <pre data-h="tux{Y}2">sudo route add -net 172.16.{Y}0.0/24 gw 172.16.{Y}1.253</pre>
+ <pre data-h="test and captures">ping -c 3 172.16.{Y}0.254; ping -c 3 172.16.{Y}1.253; ping -c 3 172.16.{Y}1.1   <span class="c"># tux{Y}3 → exp3_steps567</span>
+sudo ip neigh flush all                                                          <span class="c"># all 3 tuxes</span>
+ping -c 5 172.16.{Y}1.1        <span class="c"># tux{Y}3; capture on tux{Y}4 if_e1 and if_e2 → exp3_tux4_if_e1/e2</span></pre>
+
+ <h3>What we observed</h3>
+ <figure class="fig"><div class="scroll"><div class="seq" data-seq="router"></div></div>
+ <figcaption>Ping tux{Y}3 → tux{Y}2 through tux{Y}4, from the two captures on tux{Y}4. Left half is bridge{Y}0, right half is bridge{Y}1.</figcaption></figure>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Where</th><th>Ethernet src → dst</th><th>IP src → dst</th><th>TTL</th></tr></thead>
+  <tbody>
+  <tr><td>tux{Y}4 if_e1 (request)</td><td>3c:ab (tux{Y}3) → 26:6a (tux{Y}4 e1)</td><td>172.16.{Y}0.1 → 172.16.{Y}1.1</td><td>64</td></tr>
+  <tr><td>tux{Y}4 if_e2 (request)</td><td>2d:ca (tux{Y}4 e2) → 3c:d1 (tux{Y}2)</td><td>172.16.{Y}0.1 → 172.16.{Y}1.1</td><td>63</td></tr>
+  <tr><td>tux{Y}4 if_e2 (reply)</td><td>3c:d1 → 2d:ca</td><td>172.16.{Y}1.1 → 172.16.{Y}0.1</td><td>64</td></tr>
+  <tr><td>tux{Y}4 if_e1 (reply)</td><td>26:6a → 3c:ab</td><td>172.16.{Y}1.1 → 172.16.{Y}0.1</td><td>63</td></tr>
+  </tbody></table></div>
+ <div class="read"><p>From tux{Y}3, replies from 172.16.{Y}0.254 and 172.16.{Y}1.253 came with TTL 64 (both are tux{Y}4 itself, no forwarding) and from 172.16.{Y}1.1 with TTL 63 (one router crossed). Afterwards tux{Y}3 and tux{Y}2 only have tux{Y}4's MAC in their ARP caches. tux{Y}4 MACs on bench 7: if_e1 <code>ec:75:0c:c2:26:6a</code>, if_e2 <code>ec:75:0c:c2:2d:ca</code>.</p></div>
+
+ <h3>Guide questions</h3>
+ <dl class="qa read">
+  <dt>What routes are there in the tuxes? What are their meaning?</dt><dd>Besides the management routes (default via 10.227.20.254 on if_mng): tux{Y}3 has 172.16.{Y}0.0/24 direct and 172.16.{Y}1.0/24 via 172.16.{Y}0.254; tux{Y}2 has 172.16.{Y}1.0/24 direct and 172.16.{Y}0.0/24 via 172.16.{Y}1.253; tux{Y}4 has both networks directly connected and needs no extra route.</dd>
+  <dt>What information does an entry of the forwarding table contain?</dt><dd>Destination and Genmask (destination network), Gateway (next hop; 0.0.0.0 = direct delivery), Flags (U up, G via gateway), Metric and Iface (outgoing interface).</dd>
+  <dt>What ARP messages, and associated MAC addresses, are observed and why?</dt><dd>ARP does not cross the router; in each network only the next hop is resolved. On if_e1, tux{Y}3 (3c:ab) asks for 172.16.{Y}0.254 and tux{Y}4 (26:6a) answers; on if_e2, tux{Y}4 (2d:ca) asks for 172.16.{Y}1.1 and tux{Y}2 (3c:d1) answers. Later unicast requests are cache checks.</dd>
+  <dt>What ICMP packets are observed and why?</dt><dd>Only Echo Request/Reply, seen on both interfaces because tux{Y}4 forwards them. TTL drops from 64 to 63 when crossing tux{Y}4. No Redirect or Unreachable, because the routes are correct.</dd>
+  <dt>What are the IP and MAC addresses associated to ICMP packets and why?</dt><dd>IP addresses stay end to end (172.16.{Y}0.1 ↔ 172.16.{Y}1.1). MAC addresses change at each hop because the router builds a new Ethernet header: on if_e1 3c:ab ↔ 26:6a, on if_e2 2d:ca ↔ 3c:d1.</dd>
+ </dl>
+ <div class="quiz" data-quiz="e3"></div>
+</div>
+</section>
+
+<!-- ================= EXP 4 ================= -->
+<section id="exp4" class="band part alt">
+<div class="wrap">
+ <h2>Experiment 4: a commercial router and NAT</h2>
+ <p class="sub">Add the MikroTik router RC between bridge{Y}1 and the lab network, configure static routes, watch ICMP Redirects, and see what NAT is for by turning it off.</p>
+
+ <h3>Start here: Exp 4 in pictures</h3>
+ <div class="read">
+ <h4>The new addresses</h4>
+ <p>Exp 4 adds a third network, the <b class="k-lab">lab network 172.16.1.x</b>. It is shared by every bench, so it has <b>no {Y}</b> in it. RC is the router between your orange LAN and that lab network.</p>
+ </div>
+ <div class="decode">
+  <div class="card"><code>172.16.<b class="k-lan1">{Y}1</b>.254</code><br>Third number {Y}1 means <b class="k-lan1">your orange LAN</b>. This is RC's <b>ether2</b>.</div>
+  <div class="card"><code>172.16.<b class="k-lab">1</b>.{Y}1</code><br>Third number 1 means the <b class="k-lab">lab network</b>. This is RC's <b>ether1</b>. The {Y}1 is now the <i>last</i> number. Don't mix the two up.</div>
+  <div class="card"><code>172.16.<b class="k-lab">1</b>.10</code> is the <b>FTP server</b>. <code>172.16.<b class="k-lab">1</b>.254</code> is the <b>lab router</b> (the way to the Internet).</div>
+ </div>
+ <div class="read"><p>Exp 4 contains two separate stories, so there are two walkthroughs. The <mark style="background:var(--hi);color:#141414;padding:0 .25em;border-radius:3px">yellow</mark> fields are the ones that just changed.</p>
+ <h4>Story 1: the ICMP Redirect (on the orange LAN)</h4></div>
+ <div class="walk" id="walk4r"></div>
+ <div class="read"><h4>Story 2: NAT (tux{Y}3 → FTP server)</h4></div>
+ <div class="walk" id="walk4n"></div>
+
+ <h3>Theory</h3>
+ <div class="read">
+ <h4>Static and default routes on RouterOS</h4>
+ <p>Addresses: <code>/ip address add address=A/len interface=etherN</code>. Routes: <code>/ip route add dst-address=NET/len gateway=NEXTHOP</code>; <code>dst-address=0.0.0.0/0</code> is the default route. <code>/ip route print</code> marks connected routes with <b>C</b> and static ones with <b>S</b>. RC needs a route back to 172.16.{Y}0.0/24 via tux{Y}4, otherwise replies to tux{Y}3 would follow RC's default route to the lab network.</p>
+ <h4>ICMP Redirect (type 5)</h4>
+ <p>A router sends a Redirect when it forwards a packet out of <b>the same interface it arrived on</b> and the next hop is on the sender's own network. It is telling the sender “next time send it straight to that gateway”. The packet is still forwarded. On Linux, <code>net.ipv4.conf.*.accept_redirects</code> decides whether the host obeys: if it does, it adds a cached route (<code>ip route get</code> shows it, marked <code>redirected</code>). <code>secure_redirects=1</code> only accepts redirects pointing at a known gateway. <code>sudo ip route flush cache</code> clears learned routes.</p>
+ <h4>traceroute</h4>
+ <p>Linux <code>traceroute</code> sends UDP probes (ports from 33434) with TTL 1, 2, 3…, three per hop. Each router that drops a probe because TTL reached 0 answers ICMP <b>Time Exceeded (type 11)</b>, revealing itself; the destination answers ICMP <b>Port Unreachable (type 3, code 3)</b>. <code>-n</code> skips name lookups.</p>
+ <h4>NAT</h4>
+ <p>The bench networks use private addresses (172.16.0.0/12 is RFC 1918 private space) that nothing outside the bench knows how to reach. <b>Source NAT</b> (RouterOS <code>action=masquerade</code> in chain <code>srcnat</code>) rewrites the source of packets leaving through <code>ether1</code> to RC's own address 172.16.1.{Y}1, remembers the mapping in its connection-tracking table (for ICMP, keyed by the echo identifier; for TCP/UDP, by ports), and rewrites the destination of the replies back to the original host. Outsiders only ever see RC, and they know how to reach RC because it is on their network.</p>
+ <p>On Linux the same thing is <code>iptables -t nat -A POSTROUTING -o eth1 -j MASQUERADE</code> (optionally <code>iptables -A FORWARD -i eth1 -m state --state NEW,INVALID -j DROP</code> to block connections started from outside).</p>
+ </div>
+
+ <h3>What the experiment does</h3>
+ <figure class="fig"><div class="scroll"><div class="topo" data-exp="4"></div></div>
+ <figcaption>RC joins bridge{Y}1 on ether2 (.{Y}1.254) and the lab network on ether1 (172.16.1.{Y}1), where the FTP server and the lab router 172.16.1.254 live.</figcaption></figure>
+ <div class="read"><ol>
+  <li>Connect RC ether1 to the lab network (patch P{Y}.24) and ether2 to bridge{Y}1; configure RC's addresses through its console.</li>
+  <li>Routes: tux{Y}3 → 172.16.{Y}1.0/24 and 172.16.1.0/24; tux{Y}4 → 172.16.1.0/24; tux{Y}2 → 172.16.{Y}0.0/24 and 172.16.1.0/24; RC → 172.16.{Y}0.0/24.</li>
+  <li>From tux{Y}3, ping every interface of tux{Y}4, tux{Y}2 and RC.</li>
+  <li>On tux{Y}2: turn off redirects, route 172.16.{Y}0.0/24 via RC instead of tux{Y}4, ping and traceroute tux{Y}3; put tux{Y}4 back and traceroute; then accept redirects with the route via RC and watch.</li>
+  <li>From tux{Y}3, ping the FTP server 172.16.1.10; disable NAT on RC; ping again.</li>
+ </ol></div>
+
+ <h3>How we did it</h3>
+ <div class="read"><p>Cables: RC ether1 → P{Y}.24 on the patch panel (lab network), RC ether2 → switch ether{PRC}. Move the cross cons cable to MTIK cons, reset RC.</p></div>
+ <pre data-h="switch">/interface bridge port remove [find interface=ether{PRC}]
+/interface bridge port add bridge=bridge{Y}1 interface=ether{PRC}</pre>
+ <pre data-h="RC (GTKterm, after /system reset-configuration)">/ip address add address=172.16.1.{Y}1/24 interface=ether1
+/ip address add address=172.16.{Y}1.254/24 interface=ether2
+/ip route add dst-address=172.16.{Y}0.0/24 gateway=172.16.{Y}1.253
+/ip route add dst-address=0.0.0.0/0 gateway=172.16.1.254
+/ip firewall nat add chain=srcnat action=masquerade out-interface=ether1
+/ip address print; /ip route print; /ip firewall nat print</pre>
+ <pre data-h="routes on the tuxes">sudo route add -net 172.16.1.0/24 gw 172.16.{Y}0.254     <span class="c"># tux{Y}3</span>
+sudo route add -net 172.16.1.0/24 gw 172.16.{Y}1.254     <span class="c"># tux{Y}4</span>
+sudo route add -net 172.16.1.0/24 gw 172.16.{Y}1.254     <span class="c"># tux{Y}2</span></pre>
+ <pre data-h="step 3, tux{Y}3 (capture → exp4_ping_all)">ping -c 3 172.16.{Y}0.254; ping -c 3 172.16.{Y}1.253; ping -c 3 172.16.{Y}1.1
+ping -c 3 172.16.{Y}1.254; ping -c 3 172.16.1.{Y}1</pre>
+ <pre data-h="step 4, tux{Y}2 (capture on if_e1)">sudo sysctl net.ipv4.conf.if_e1.accept_redirects=0
+sudo sysctl net.ipv4.conf.all.accept_redirects=0
+sudo route del -net 172.16.{Y}0.0/24 gw 172.16.{Y}1.253
+sudo route add -net 172.16.{Y}0.0/24 gw 172.16.{Y}1.254    <span class="c"># via RC</span>
+ping -c 5 172.16.{Y}0.1; traceroute -n 172.16.{Y}0.1        <span class="c"># → exp4_via_rc</span>
+
+sudo route del -net 172.16.{Y}0.0/24 gw 172.16.{Y}1.254
+sudo route add -net 172.16.{Y}0.0/24 gw 172.16.{Y}1.253    <span class="c"># back via tux{Y}4</span>
+traceroute -n 172.16.{Y}0.1
+
+sudo route del -net 172.16.{Y}0.0/24 gw 172.16.{Y}1.253
+sudo route add -net 172.16.{Y}0.0/24 gw 172.16.{Y}1.254    <span class="c"># via RC again</span>
+sudo sysctl net.ipv4.conf.if_e1.accept_redirects=1
+sudo sysctl net.ipv4.conf.all.accept_redirects=1
+sudo ip route flush cache
+ping -c 5 172.16.{Y}0.1; ip route get 172.16.{Y}0.1; traceroute -n 172.16.{Y}0.1   <span class="c"># → exp4_redirect</span>
+<span class="c"># if the redirect is ignored: sysctl net.ipv4.conf.{all,if_e1}.secure_redirects=0 and flush again</span>
+<span class="c"># restore: route via .{Y}1.253 and accept_redirects=0</span></pre>
+ <pre data-h="steps 5–7, NAT">ping -c 3 172.16.1.10                       <span class="c"># tux{Y}3, works</span>
+/ip firewall nat disable 0,1                <span class="c"># RC: disable EVERY masquerade rule</span>
+/ip firewall nat print                      <span class="c"># all marked X</span>
+ping -c 3 172.16.1.10                       <span class="c"># tux{Y}3, 100% loss → exp4_nat_off</span>
+/ip firewall nat enable 0                   <span class="c"># RC: back on, Exp 5 and 6 need it</span></pre>
+
+ <h3>What we observed</h3>
+ <figure class="fig"><div class="scroll"><div class="seq" data-seq="redirect"></div></div>
+ <figcaption>exp4_via_rc and exp4_redirect (capture on tux{Y}2). Requests go to RC, which forwards them to tux{Y}4 and sends a Redirect; replies come back from tux{Y}4 directly. With redirects accepted, tux{Y}2 switches to tux{Y}4 after the Redirect.</figcaption></figure>
+ <div class="read"><ul>
+  <li><b>Step 3:</b> tux{Y}3 reached all 5 interfaces. TTL 64 from tux{Y}4's addresses (no forwarding), 63 from tux{Y}2 and RC (one router).</li>
+  <li><b>Redirects ignored:</b> requests to RC's MAC <code>74:4d:28:eb:24:12</code>; replies from tux{Y}4's MAC <code>ec:75:0c:c2:10:6b</code> (bench 12). RC sent a Redirect (gateway 172.16.{Y}1.253) starting from the 2nd request; tux{Y}2 kept using RC. traceroute: <code>172.16.{Y}1.254 → 172.16.{Y}1.253 → 172.16.{Y}0.1</code>. Back via tux{Y}4: <code>172.16.{Y}1.253 → 172.16.{Y}0.1</code>.</li>
+  <li><b>Redirects accepted:</b> requests 1 and 2 went to RC; the Redirect after request 2 was accepted, and from request 3 on the destination MAC was tux{Y}4's. <code>ip route get</code> showed <code>via 172.16.{Y}1.253 … redirected</code>; traceroute went only through tux{Y}4.</li>
+  <li><b>NAT on:</b> ping to 172.16.1.10 answered with TTL 62 (two routers: tux{Y}4 and RC). <b>NAT off:</b> 100% loss; the capture shows only Echo Requests.</li>
+  <li>After the reset RC already had a <b>default NAT rule</b> (defconf, <code>out-interface-list=WAN</code>), and we added a second one. Both had to be disabled for NAT to stop.</li>
+ </ul></div>
+
+ <h3>Guide questions</h3>
+ <dl class="qa read">
+  <dt>How to configure a static route in a commercial router?</dt><dd>In the RouterOS console, give the destination network and next hop: <code>/ip route add dst-address=172.16.{Y}0.0/24 gateway=172.16.{Y}1.253</code>. It appears in <code>/ip route print</code> with flag S.</dd>
+  <dt>What are the paths followed by the packets, with and without ICMP redirect enabled, and why?</dt><dd>Without redirects and with tux{Y}2's route via RC: Echo Request tux{Y}2 → RC → tux{Y}4 → tux{Y}3; the reply returns tux{Y}3 → tux{Y}4 → tux{Y}2 directly, because tux{Y}4 is connected to tux{Y}2's network. RC sends a Redirect for each request, which tux{Y}2 ignores. With redirects accepted, tux{Y}2 caches a route via 172.16.{Y}1.253 and later requests go straight to tux{Y}4. RC sends a Redirect because the packet leaves by the interface it came in on and the better next hop is on the sender's network.</dd>
+  <dt>How to configure NAT in a commercial router?</dt><dd>A srcnat masquerade rule on the outgoing interface: <code>/ip firewall nat add chain=srcnat action=masquerade out-interface=ether1</code>. After a reset RC already has the defconf rule. Disable with <code>/ip firewall nat disable &lt;n&gt;</code>.</dd>
+  <dt>What does NAT do?</dt><dd>It replaces the source IP of packets leaving through ether1 (private networks 172.16.{Y}0.0/24 and 172.16.{Y}1.0/24) with RC's address 172.16.1.{Y}1, keeps the mapping, and undoes it on the replies. The bench networks share one lab-network address.</dd>
+  <dt>What happens when tux{Y}3 pings the FTP server with NAT disabled? Why?</dt><dd>No reply (100% loss); the capture has only Echo Requests. The request reaches the server with source 172.16.{Y}0.1, but the server sends the reply to its gateway 172.16.1.254, which has no route to 172.16.{Y}0.0/24, so it is lost.</dd>
+ </dl>
+ <div class="quiz" data-quiz="e4"></div>
+</div>
+</section>
+
+<!-- ================= EXP 5 ================= -->
+<section id="exp5" class="band part">
+<div class="wrap">
+ <h2>Experiment 5: DNS</h2>
+ <p class="sub">Use names instead of addresses on the three tuxes, and read the DNS messages.</p>
+
+ <h3>Start here: Exp 5 in pictures</h3>
+ <div class="read"><p>The key surprise in Exp 5 is <b>where</b> the DNS traffic goes. Every tux also has a <b>management card, if_mng</b>, in a third network, <b style="color:var(--mg)">10.227.20.x</b>. The DNS server and the default route both live there, so the bench LANs, tux{Y}4 and RC are not involved. Follow one <code>ping www.wikipedia.org</code> from tux{Y}3:</p></div>
+ <div class="walk" id="walk5"></div>
+
+ <h3>Theory</h3>
+ <div class="read">
+ <h4>What DNS is</h4>
+ <p>The Domain Name System is a distributed, hierarchical database: root → <code>pt</code> → <code>up.pt</code> → <code>fe.up.pt</code> → <code>netlab.fe.up.pt</code>. A host runs a small <b>resolver</b> (inside libc; <code>gethostbyname</code> and <code>ping</code> use it) that asks a <b>recursive DNS server</b>, which does the walk through the hierarchy and caches the results.</p>
+ <h4>Configuring it on Linux</h4>
+ <p>The resolver reads <code>/etc/resolv.conf</code>: <code>nameserver &lt;ip&gt;</code> lines (plus optional <code>search</code>/<code>domain</code>). On the tuxes that file is a link managed by <b>systemd-resolved</b>, pointing at a local stub <code>nameserver 127.0.0.53</code>. The guide says to clear it and write only the lab server. systemd-resolved may rewrite it later (reboot, DHCP); if <code>127.0.0.53</code> comes back, write it again.</p>
+ <h4>The messages</h4>
+ <p>Queries and responses normally travel over <b>UDP port 53</b> (TCP 53 for large answers and zone transfers). Each message has a header with a 16-bit <b>Transaction ID</b> (the response repeats it, so the client matches them), flags (QR query/response, RD recursion desired, RA recursion available, RCODE: 0 NoError, 3 <b>NXDOMAIN</b>), and four sections: <b>Question</b> (name, type, class IN), <b>Answer</b>, Authority, Additional. Each record carries a <b>TTL</b>: how many seconds it may be cached.</p>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Type</th><th>Holds</th><th>Seen in our capture</th></tr></thead>
+  <tbody>
+   <tr><td><code>A</code></td><td>IPv4 address</td><td>185.15.58.224 (TTL 180 s)</td></tr>
+   <tr><td><code>AAAA</code></td><td>IPv6 address</td><td>2a02:ec80:600:ed1a::1</td></tr>
+   <tr><td><code>CNAME</code></td><td>Alias → canonical name</td><td>www.wikipedia.org → dyna.wikimedia.org (TTL 6613 s)</td></tr>
+   <tr><td><code>PTR</code></td><td>Reverse: address → name, under <code>in-addr.arpa</code> with the bytes reversed</td><td>224.58.15.185.in-addr.arpa → text-lb.drmrs.wikimedia.org</td></tr>
+   <tr><td><code>NS</code>, <code>MX</code></td><td>Name servers of a zone; mail servers</td><td>not in this capture</td></tr>
+  </tbody></table></div>
+
+ <h3>What the experiment does</h3>
+ <figure class="fig"><div class="scroll"><div class="topo" data-exp="5" data-mgmt="1"></div></div>
+ <figcaption>The DNS server 10.227.20.3 sits on the management network. Queries leave through if_mng and never touch RC, so Wireshark must capture on if_mng.</figcaption></figure>
+ <div class="read"><ol>
+  <li>Configure DNS on tux{Y}3, tux{Y}4 and tux{Y}2 (server <code>10.227.20.3</code>).</li>
+  <li>Check that names work (ping a host name, optionally a browser).</li>
+  <li>Ping a host name never used before and watch the DNS packets in Wireshark.</li>
+ </ol></div>
+
+ <h3>How we did it</h3>
+ <pre data-h="tux{Y}3, tux{Y}4 and tux{Y}2">ls -l /etc/resolv.conf; cat /etc/resolv.conf      <span class="c"># systemd-resolved, nameserver 127.0.0.53</span>
+echo "nameserver 10.227.20.3" | sudo tee /etc/resolv.conf
+cat /etc/resolv.conf
+ping -c 3 ftp.netlab.fe.up.pt                      <span class="c"># → 172.16.1.10, through tux{Y}4 and RC with NAT</span></pre>
+ <pre data-h="tux{Y}3 (Wireshark on if_mng, filter dns or icmp → exp5_dns)">ping -c 3 www.wikipedia.org                        <span class="c"># a name not resolved yet this session</span></pre>
+ <div class="read"><div class="note warn"><p>The guide names the server <code>services.netlab.fe.up.pt</code>, but that name returns <b>NXDOMAIN</b> from the server itself (<code>nslookup services.netlab.fe.up.pt 10.227.20.3</code>); 10.227.20.3 is really <code>ns1.netlab.fe.up.pt</code>. Configure it by IP.</p></div></div>
+
+ <h3>What we observed</h3>
+ <figure class="fig"><div class="scroll"><div class="seq" data-seq="dns"></div></div>
+ <figcaption>exp5_dns.pcapng on tux{Y}3.if_mng (10.227.20.{Y}3). The ping to Wikipedia also leaves through if_mng: the default route, not RC.</figcaption></figure>
+ <div class="read"><p>Wireshark filter used to hide background traffic: <code>dns.qry.name matches "wikipedia|185.in-addr" || (icmp &amp;&amp; ip.addr==185.15.58.224)</code>. <code>ftp.netlab.fe.up.pt</code> resolved to 172.16.1.10 on all three tuxes. With <code>ping -n</code> the PTR queries disappear.</p></div>
+
+ <h3>Guide questions</h3>
+ <dl class="qa read">
+  <dt>How to configure the DNS service in a host?</dt><dd>Put the server in <code>/etc/resolv.conf</code>: <code>nameserver 10.227.20.3</code>. On the tuxes the file is managed by systemd-resolved (<code>nameserver 127.0.0.53</code>) and was replaced with the lab server.</dd>
+  <dt>What packets are exchanged by DNS and what information is transported?</dt><dd>Queries and responses over UDP port 53 between tux{Y}3 (10.227.20.{Y}3) and 10.227.20.3. Pinging www.wikipedia.org produced an A query and an AAAA query, each with its Transaction ID (0xd39c, 0x4881) repeated in the response. The query carries the name, type and class (IN); the response repeats the question and adds the records: CNAME dyna.wikimedia.org (TTL 6613 s) and A 185.15.58.224 (TTL 180 s), or AAAA 2a02:ec80:600:ed1a::1. After the first reply, ping sends a PTR query for 224.58.15.185.in-addr.arpa to print the host name.</dd>
+ </dl>
+ <div class="quiz" data-quiz="e5"></div>
+</div>
+</section>
+
+<!-- ================= EXP 6 ================= -->
+<section id="exp6" class="band part alt">
+<div class="wrap">
+ <h2>Experiment 6: TCP connections</h2>
+ <p class="sub">Run the Part 1 application on the network built in Exp 1–5, and read TCP in action: connection phases, ARQ, congestion control, and two flows sharing a link.</p>
+ <div class="note plan read"><p><b>Not run yet.</b> The commands below are the plan (<code>plan_exp6.md</code>, bench 12). The “expected” results come from TCP theory and a 3 Dec 2026 test of the app on the tuxes (≈ 11 MB/s from tux{Y}3 to the server). Replace them with your captures after the class.</p></div>
+
+ <h3>Start here: Exp 6 in pictures</h3>
+ <div class="read"><p>Exp 6 puts everything together. Your Part 1 program downloads a file over the network built in Exps 3–5: DNS from Exp 5, routes from Exp 3–4, NAT on RC. Follow one download from the URL to the last byte, then see what happens when tux{Y}2 downloads at the same time.</p></div>
+ <div class="walk" id="walk6"></div>
+
+
+ <h3>Theory</h3>
+ <div class="read">
+ <h4>TCP in one paragraph</h4>
+ <p>TCP (RFC 793) gives a <b>reliable, ordered, full-duplex byte stream</b> over IP, which may lose, duplicate or reorder packets. It is connection-oriented, uses positive acknowledgements and retransmission, and adds flow control and congestion control. Many connections share one IP address, told apart by ports.</p>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Header field</th><th>What it does</th></tr></thead>
+  <tbody>
+   <tr><td>Source / Destination Port</td><td>Which process on each side (21 = FTP control).</td></tr>
+   <tr><td>Sequence Number</td><td>Number of the first byte of this segment in the sender's stream (starts at a random ISN; Wireshark shows it relative, from 0).</td></tr>
+   <tr><td>Acknowledgment Number</td><td>Next byte the receiver expects; acknowledges everything before it (cumulative).</td></tr>
+   <tr><td>HLEN</td><td>Header length in 32-bit words.</td></tr>
+   <tr><td>Flags</td><td>SYN open, ACK ack field valid, FIN close, RST abort, PSH deliver now, URG urgent pointer valid.</td></tr>
+   <tr><td>Window</td><td>Bytes the receiver can still accept: <b>flow control</b> (scaled by the window-scale option).</td></tr>
+   <tr><td>Checksum</td><td>Covers header, data and a pseudo-header with the IP addresses.</td></tr>
+   <tr><td>Options</td><td>MSS (1460 on Ethernet), window scale, SACK permitted, timestamps.</td></tr>
+  </tbody></table></div>
+ <div class="read">
+ <h4>Phases of a connection</h4>
+ <p><b>Establishment</b>: three-way handshake, SYN → SYN-ACK → ACK, each side choosing its initial sequence number. <b>Data transfer</b>: segments and ACKs. <b>Termination</b>: each direction is closed separately with FIN, answered by ACK (often merged as FIN-ACK, so three or four segments). The side that closes first ends in TIME_WAIT.</p>
+ <h4>ARQ: how TCP recovers losses</h4>
+ <p>TCP is a sliding-window ARQ (Automatic Repeat reQuest). The sender may have up to a window of unacknowledged bytes in flight. ACKs are cumulative. A segment is retransmitted when its <b>retransmission timer (RTO)</b> expires, computed from measured RTT, or earlier, on <b>3 duplicate ACKs</b> (fast retransmit): the receiver keeps acknowledging the last in-order byte when segments arrive after a hole. SACK lets the receiver say which later blocks it already has. In Wireshark: <code>tcp.analysis.flags</code>, “Bytes in flight”, “Dup ACK”, “Retransmission”.</p>
+ <h4>Congestion control</h4>
+ <p>The sender also keeps a <b>congestion window (cwnd)</b> and sends at most min(cwnd, receiver window) per RTT, so throughput ≈ window / RTT.</p>
+ <ul>
+  <li><b>Slow start</b>: cwnd starts small (about 10 MSS on Linux) and grows by one MSS per ACK, so it <b>doubles every RTT</b>, until it reaches <b>ssthresh</b> or a loss happens.</li>
+  <li><b>Congestion avoidance</b>: above ssthresh, cwnd grows by about <b>one MSS per RTT</b> (linear, additive increase).</li>
+  <li><b>On loss</b> detected by 3 dup ACKs: ssthresh = cwnd/2 and cwnd drops to it (fast recovery), multiplicative decrease. On a <b>timeout</b>: cwnd back to 1 MSS and slow start again.</li>
+  <li>This AIMD pattern makes flows that share a bottleneck converge to <b>roughly equal shares</b>. Linux uses CUBIC by default, which grows cwnd as a cubic function of time since the last loss, but the shape (fast start, cut on loss, regrow) is the same.</li>
+ </ul>
+ </div>
+ <figure class="fig"><div class="scroll"><div id="cwnd"></div></div>
+ <figcaption>Illustration of TCP Reno's congestion window, not measured data. The sawtooth after slow start is what the Wireshark graphs should resemble on a long transfer.</figcaption></figure>
+
+ <h3>What the experiment does</h3>
+ <figure class="fig"><div class="scroll"><div class="topo" data-exp="6"></div></div>
+ <figcaption>The same network as Exp 5. tux{Y}3's download crosses tux{Y}4 and then RC (NAT); tux{Y}2's crosses only RC. Both share the hop RC → server.</figcaption></figure>
+ <div class="read"><ol>
+  <li>Compile the download application on tux{Y}3.</li>
+  <li>Capture on tux{Y}3 and download a file from <code>ftp.netlab.fe.up.pt</code>; check that it arrived intact.</li>
+  <li>In Wireshark, study the control and data connections and their phases, the data on the control connection, ARQ and congestion control (use the Statistics menu).</li>
+  <li>Repeat the download on tux{Y}3; in the middle, start another download on tux{Y}2. Use the statistics tools to see how throughput changes over time.</li>
+ </ol></div>
+
+ <h3>How we will do it</h3>
+ <div class="read"><p>Start from Exp 5 complete: NAT on, routes to 172.16.1.0/24 on all tuxes, <code>nameserver 10.227.20.3</code>. Files on the server (anonymous root; <code>rcom:rcom</code> sees them under <code>ftp/</code>): <code>pipe.txt</code> (141 B), <code>ubuntu-24.04.2-desktop-amd64.iso</code> (786 432 B, MD5 <code>8870d2bb25d16ebdae9f7924aac8ea1c</code>), <code>ubuntu-26.04-desktop-amd64.iso</code> (6.5 GB, interrupted on purpose).</p></div>
+ <pre data-h="tux{Y}3: steps 1–3 (Wireshark on if_e1 → exp6_download)">ping -c 2 ftp.netlab.fe.up.pt               <span class="c"># resolves to 172.16.1.10 and answers</span>
+cd ~/rc_download &amp;&amp; make &amp;&amp; ls -l bin/download
+mkdir -p /tmp/exp6 &amp;&amp; cd /tmp/exp6
+~/rc_download/bin/download ftp://ftp.netlab.fe.up.pt/ubuntu-24.04.2-desktop-amd64.iso
+ls -l ubuntu-24.04.2-desktop-amd64.iso      <span class="c"># 786432</span>
+md5sum ubuntu-24.04.2-desktop-amd64.iso     <span class="c"># 8870d2bb25d16ebdae9f7924aac8ea1c</span>
+<span class="c"># optional, with login: ~/rc_download/bin/download ftp://rcom:rcom@ftp.netlab.fe.up.pt/ftp/pipe.txt</span></pre>
+ <pre data-h="step 4: Wireshark">tcp.flags.syn==1 || tcp.flags.fin==1 || ftp     <span class="c"># both handshakes and closes</span>
+ftp                                             <span class="c"># the control dialogue (or Follow → TCP Stream)</span>
+tcp.stream eq 1                                 <span class="c"># the data connection</span>
+tcp.analysis.flags                              <span class="c"># retransmissions, dup ACKs (none = no loss)</span>
+<span class="c"># Statistics → TCP Stream Graphs → Stevens / tcptrace / Throughput; Statistics → I/O Graphs</span></pre>
+ <pre data-h="step 5: two downloads (capture on tux{Y}3 if_e1, snaplen 96 → exp6_two_downloads)">sudo tcpdump -i if_e1 -s 96 -w /tmp/exp6_two.pcap                       <span class="c"># or Wireshark with snaplen 96</span>
+~/rc_download/bin/download ftp://ftp.netlab.fe.up.pt/ubuntu-26.04-desktop-amd64.iso   <span class="c"># tux{Y}3</span>
+<span class="c"># ~10 s later on tux{Y}2, same command; ~15 s with both; Ctrl+C on tux{Y}2; ~10 s; Ctrl+C on tux{Y}3</span>
+rm -rf /tmp/exp6                                                        <span class="c"># both tuxes: Ctrl+C leaves a partial file</span></pre>
+
+ <h3>What we expect to observe</h3>
+ <figure class="fig"><div class="scroll"><div class="seq" data-seq="tcp"></div></div>
+ <figcaption>Expected capture on tux{Y}3: two TCP connections. Addresses seen on tux{Y}3 are the real ones (172.16.{Y}0.1); NAT only rewrites them after RC.</figcaption></figure>
+ <div class="read"><ul>
+  <li><b>Two connections</b>: control from an ephemeral port to <b>21</b>, data to the port from the 227 reply; the data connection is opened after PASV and closed by the server's FIN after the last byte.</li>
+  <li><b>Control dialogue</b> (filter <code>ftp</code>): 220, USER, 331, PASS, 230, TYPE I, 200, PASV, 227, RETR, 150, 226, QUIT, 221. FTP sends the password in clear text.</li>
+  <li><b>ARQ</b>: data segments of up to 1448 bytes (1460 MSS minus 12 bytes of timestamps); tux{Y}3's ACK numbers grow cumulatively, often one ACK per two segments (delayed ACK).</li>
+  <li><b>Congestion control</b>: the 786 KB file takes only about 70 ms at ~90 Mbit/s, so you see slow start (curve bending up) but no long steady state. The long download shows it.</li>
+  <li><b>Two flows</b>: tux{Y}3 at ~11 MB/s, then about half while tux{Y}2 also downloads (shared bottleneck RC → server), then back up after tux{Y}2 stops.</li>
+ </ul></div>
+
+ <h3>Guide questions</h3>
+ <dl class="qa read">
+  <dt>How many TCP connections are opened by your FTP application?</dt><dd>Two: the control connection to port 21 and the data connection to the port given in the 227 reply (p1 × 256 + p2).</dd>
+  <dt>In what connection is transported the FTP control information?</dt><dd>In the control connection (server port 21), as text lines ending in CRLF. The data connection carries only the file's bytes.</dd>
+  <dt>What are the phases of a TCP connection?</dt><dd>Establishment (SYN, SYN-ACK, ACK), data transfer, and termination (FIN/ACK in each direction).</dd>
+  <dt>How does the ARQ TCP mechanism work? What are the relevant TCP fields? What can be observed in the logs?</dt><dd>Sliding window with cumulative ACKs; lost segments are retransmitted on timeout or after 3 duplicate ACKs. Fields: Sequence Number, Acknowledgment Number, Window, flags (and SACK options). In the log: Seq advancing by the payload size, ACKs acknowledging up to the next expected byte, bytes in flight, and any retransmission or dup ACK flagged by Wireshark.</dd>
+  <dt>How does TCP congestion control work? Relevant fields? How did throughput evolve? Is it as expected?</dt><dd>The sender limits data in flight to min(cwnd, rwnd): slow start doubles cwnd each RTT, congestion avoidance adds about one MSS per RTT, a loss halves it (timeout restarts slow start). cwnd is not a header field; you see it as bytes in flight, the Window field limits it from the receiver side, and ECN flags may signal congestion. Expected: throughput climbing fast at the start, then roughly stable with dips when losses occur.</dd>
+  <dt>Is the throughput of a TCP data connection disturbed by the appearance of a second TCP connection? How?</dt><dd>Yes. Both flows share the bottleneck; congestion control makes each back off on losses, so they converge to about half each. When the second stops, the first grows back to the full rate.</dd>
+ </dl>
+ <div class="quiz" data-quiz="e6"></div>
+</div>
+</section>
+
+<!-- ================= DEMO ================= -->
+<section id="demo" class="band part">
+<div class="wrap">
+ <h2>Demo checklist: rebuild Exp 6 from zero</h2>
+ <p class="sub">At the demo you must rebuild the final network with bridge addresses announced on the spot. Type the given Y in the yellow box at the top and every command below follows.</p>
+ <div class="read"><ol>
+  <li><b>Reset</b> the switch and RC (<code>/system reset-configuration</code>), flush the tuxes (see Overview).</li>
+  <li><b>Cables</b>: tux{Y}3 E1 → ether{P3}; tux{Y}4 E1 → ether{P4}; tux{Y}4 E2 → ether{P4b}; tux{Y}2 E1 → ether{P2}; RC ether2 → ether{PRC}; RC ether1 → P{Y}.24.</li>
+ </ol></div>
+ <pre data-h="switch">/interface bridge add name=bridge{Y}0
+/interface bridge add name=bridge{Y}1
+/interface bridge port remove [find interface=ether{P3}]
+/interface bridge port remove [find interface=ether{P4}]
+/interface bridge port remove [find interface=ether{P4b}]
+/interface bridge port remove [find interface=ether{P2}]
+/interface bridge port remove [find interface=ether{PRC}]
+/interface bridge port add bridge=bridge{Y}0 interface=ether{P3}
+/interface bridge port add bridge=bridge{Y}0 interface=ether{P4}
+/interface bridge port add bridge=bridge{Y}1 interface=ether{P4b}
+/interface bridge port add bridge=bridge{Y}1 interface=ether{P2}
+/interface bridge port add bridge=bridge{Y}1 interface=ether{PRC}
+/interface bridge port print brief</pre>
+ <pre data-h="RC">/ip address add address=172.16.1.{Y}1/24 interface=ether1
+/ip address add address=172.16.{Y}1.254/24 interface=ether2
+/ip route add dst-address=172.16.{Y}0.0/24 gateway=172.16.{Y}1.253
+/ip route add dst-address=0.0.0.0/0 gateway=172.16.1.254
+/ip firewall nat print          <span class="c"># defconf masquerade present? if not:</span>
+/ip firewall nat add chain=srcnat action=masquerade out-interface=ether1</pre>
+ <pre data-h="tux{Y}3">sudo ifconfig if_e1 172.16.{Y}0.1/24
+sudo route add -net 172.16.{Y}1.0/24 gw 172.16.{Y}0.254
+sudo route add -net 172.16.1.0/24 gw 172.16.{Y}0.254
+echo "nameserver 10.227.20.3" | sudo tee /etc/resolv.conf</pre>
+ <pre data-h="tux{Y}4">sudo ifconfig if_e1 172.16.{Y}0.254/24
+sudo ifconfig if_e2 172.16.{Y}1.253/24
+sudo sysctl net.ipv4.ip_forward=1
+sudo sysctl net.ipv4.icmp_echo_ignore_broadcasts=0
+sudo iptables -P FORWARD ACCEPT; sudo iptables -F FORWARD
+sudo route add -net 172.16.1.0/24 gw 172.16.{Y}1.254
+echo "nameserver 10.227.20.3" | sudo tee /etc/resolv.conf</pre>
+ <pre data-h="tux{Y}2">sudo ifconfig if_e1 172.16.{Y}1.1/24
+sudo route add -net 172.16.{Y}0.0/24 gw 172.16.{Y}1.253
+sudo route add -net 172.16.1.0/24 gw 172.16.{Y}1.254
+echo "nameserver 10.227.20.3" | sudo tee /etc/resolv.conf</pre>
+ <pre data-h="checks, in this order (each one isolates a layer)">ping -c 2 172.16.{Y}0.254        <span class="c"># tux{Y}3: bridge{Y}0 ok</span>
+ping -c 2 172.16.{Y}1.1          <span class="c"># tux{Y}3: tux{Y}4 forwards, routes ok</span>
+ping -c 2 172.16.{Y}1.254        <span class="c"># tux{Y}3: RC on bridge{Y}1</span>
+ping -c 2 172.16.1.10            <span class="c"># tux{Y}3: RC routes + NAT</span>
+ping -c 2 ftp.netlab.fe.up.pt    <span class="c"># tux{Y}3: DNS</span>
+~/rc_download/bin/download ftp://ftp.netlab.fe.up.pt/pipe.txt</pre>
+ <div class="read note warn"><p>If a ping fails, check in this order: cable and LED; <code>/interface bridge port print brief</code>; <code>ifconfig</code> on both ends; <code>route -n</code> on the sender <i>and</i> a route back on the receiver; <code>sysctl net.ipv4.ip_forward</code> on tux{Y}4; RC's <code>/ip route print</code> and <code>/ip firewall nat print</code>.</p></div>
+</div>
+</section>
+
+<!-- ================= CHEAT SHEET ================= -->
+<section id="cheat" class="band part alt">
+<div class="wrap">
+ <h2>Cheat sheet</h2>
+ <div class="k3">
+  <div class="card"><h4>Linux: addresses and routes</h4><p><code>ifconfig if_e1 A/len</code>, <code>ifconfig</code>, <code>ip a</code><br><code>route -n</code>, <code>route add -net N/len gw G</code>, <code>route del -net N/len gw G</code>, <code>route add default gw G</code><br><code>ip route get A</code>, <code>ip route flush cache</code><br><code>arp -a</code>, <code>arp -d A</code>, <code>ip neigh flush all</code></p></div>
+  <div class="card"><h4>Linux: kernel switches</h4><p><code>sysctl net.ipv4.ip_forward=1</code><br><code>sysctl net.ipv4.icmp_echo_ignore_broadcasts=0</code><br><code>sysctl net.ipv4.conf.{all,if_e1}.accept_redirects=0|1</code><br><code>iptables -P FORWARD ACCEPT</code>, <code>iptables -F FORWARD</code><br><code>iptables -t nat -A POSTROUTING -o eth1 -j MASQUERADE</code></p></div>
+  <div class="card"><h4>Linux: tests</h4><p><code>ping -c N A</code>, <code>ping -b BCAST</code>, <code>ping -n</code><br><code>traceroute -n A</code><br><code>nslookup NAME 10.227.20.3</code><br><code>cat /etc/resolv.conf</code><br><code>tcpdump -i if_e1 -w f.pcap</code></p></div>
+  <div class="card"><h4>MikroTik switch</h4><p><code>/system reset-configuration</code><br><code>/interface bridge add name=B</code>, <code>remove B</code>, <code>print</code><br><code>/interface bridge port add bridge=B interface=etherN</code><br><code>/interface bridge port remove [find interface=etherN]</code><br><code>/interface bridge port print brief</code></p></div>
+  <div class="card"><h4>MikroTik router</h4><p><code>/ip address add address=A/len interface=etherN</code><br><code>/ip route add dst-address=N/len gateway=G</code><br><code>/ip route print</code><br><code>/ip firewall nat print</code>, <code>disable N</code>, <code>enable N</code><br><code>/ip firewall nat add chain=srcnat action=masquerade out-interface=ether1</code></p></div>
+  <div class="card"><h4>Wireshark filters</h4><p><code>arp || icmp</code>, <code>icmp.type==5</code> (redirect)<br><code>dns or icmp</code>, <code>dns.flags.rcode==3</code><br><code>ftp</code>, <code>tcp.port==21</code><br><code>tcp.flags.syn==1 || tcp.flags.fin==1</code><br><code>tcp.stream eq N</code>, <code>tcp.analysis.flags</code></p></div>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Number</th><th>Means</th></tr></thead>
+  <tbody>
+   <tr><td>0x0800 / 0x0806</td><td>EtherType IPv4 / ARP</td></tr>
+   <tr><td>1 / 6 / 17</td><td>IP Protocol ICMP / TCP / UDP</td></tr>
+   <tr><td>ICMP 8 / 0 / 3 / 5 / 11</td><td>Echo Request / Echo Reply / Destination Unreachable / Redirect / Time Exceeded</td></tr>
+   <tr><td>21 / 20 / 53</td><td>FTP control / FTP active-mode data / DNS</td></tr>
+   <tr><td>60 / 98 bytes</td><td>Minimum Ethernet frame as captured / default ping frame</td></tr>
+   <tr><td>TTL 64 → 63 → 62</td><td>Linux initial TTL, minus one per router crossed</td></tr>
+  </tbody></table></div>
+ <footer><p>Sources: Lab 2 guide v7.2 (EN), our setup and plan files, the report of Exp 1–5, and <code>src/</code>. Quiz progress is kept in this browser only.</p></footer>
+</div>
+</section>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ---------- topology diagrams ---------- */
+function topo(el){
+ const e=+el.dataset.exp, mg=el.dataset.mgmt==='1';
+ const W=900, H=mg?340:270;
+ const C={y0:'var(--y0)',y1:'var(--y1)',lab:'var(--lab)',mg:'var(--mg)'};
+ let s='';
+ const bar=(x1,x2,y,col,label)=>`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="7" stroke-linecap="round"/><text x="${x1}" y="${y+24}" class="lbl" style="fill:${col};font-weight:600">${label}</text>`;
+ const box=(x,y,name,sub)=>`<rect x="${x-52}" y="${y-22}" width="104" height="44" rx="7" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/><text x="${x}" y="${y+(sub?-3:5)}" text-anchor="middle" style="font-weight:600">${name}</text>${sub?`<text x="${x}" y="${y+13}" text-anchor="middle" class="mono" style="fill:var(--mute)">${sub}</text>`:''}`;
+ const link=(x1,y1,x2,y2,col,lab,lx,ly,anchor='start')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.5"/>${lab?`<text x="${lx}" y="${ly}" text-anchor="${anchor}" class="mono lbl">${lab}</text>`:''}`;
+ const yb=130;
+ const bl=(x,y,col,l1,l2)=>`<text x="${x}" y="${y+24}" class="lbl" style="fill:${col};font-weight:600">${l1}</text><text x="${x}" y="${y+41}" class="lbl mono" style="fill:${col}">${l2}</text>`;
+ if(e===1){
+  s+=bar(60,420,yb,C.y0,'')+bl(60,yb,C.y0,'switch, default bridge','172.16.{Y}0.0/24');
+  s+=link(260,yb,260,190,C.y0,'if_e1 .1',268,170); s+=box(260,212,'tux{Y}3');
+  s+=link(340,yb,340,72,C.y0,'if_e1 .254',348,108); s+=box(340,50,'tux{Y}4');
+  s+=`<text x="560" y="120" style="fill:var(--mute)">tux{Y}2, RC and the lab network</text><text x="560" y="138" style="fill:var(--mute)">join in later experiments</text>`;
+ } else {
+  s+=bar(40,300,yb,C.y0,'')+bl(40,yb,C.y0,'bridge{Y}0','172.16.{Y}0.0/24');
+  s+=bar(400,650,yb,C.y1,'')+bl(400,yb,C.y1,'bridge{Y}1','172.16.{Y}1.0/24');
+  s+=link(200,yb,200,190,C.y0,'.1',208,170); s+=box(200,212,'tux{Y}3','if_e1');
+  s+=link(270,yb,320,72,C.y0,'e1 .254',220,100);
+  if(e>=3) s+=link(430,yb,380,72,C.y1,'e2 .253',420,100);
+  s+=box(350,50,'tux{Y}4',e>=3?'router':'');
+  s+=link(560,yb,560,190,C.y1,'.1',568,170); s+=box(560,212,'tux{Y}2','if_e1');
+  if(e>=4){
+   s+=bar(730,880,yb,C.lab,'')+bl(730,yb,C.lab,'lab network','172.16.1.0/24');
+   s+=link(620,yb,660,72,C.y1,'ether2 .254',560,100);
+   s+=link(760,yb,720,72,C.lab,'ether1 .{Y}1',748,100);
+   s+=box(690,50,'RC','NAT');
+   s+=link(840,yb,840,190,C.lab,'.10',848,170); s+=box(840,212,'FTP server','ftp.netlab');
+   s+=`<line x1="870" y1="${yb}" x2="870" y2="70" stroke="${C.lab}" stroke-width="2.5"/><text x="880" y="62" text-anchor="end" class="mono">.254 → Internet</text>`;
+  }
+ }
+ if(mg){
+  const ym=310;
+  s+=`<line x1="40" y1="${ym}" x2="880" y2="${ym}" stroke="${C.mg}" stroke-width="3" stroke-dasharray="8 6"/><text x="40" y="${ym+22}" class="lbl" style="fill:var(--mg);font-weight:600">management 10.227.20.0/24 (if_mng) · default route via .254</text>`;
+  s+=`<line x1="200" y1="234" x2="200" y2="${ym}" stroke="${C.mg}" stroke-width="1.8" stroke-dasharray="4 4"/><text x="208" y="290" class="mono lbl">.{Y}3</text>`;
+  s+=`<line x1="560" y1="234" x2="560" y2="${ym}" stroke="${C.mg}" stroke-width="1.8" stroke-dasharray="4 4"/><text x="568" y="290" class="mono lbl">.{Y}2</text>`;
+  s+=`<line x1="350" y1="72" x2="350" y2="${ym}" stroke="${C.mg}" stroke-width="1.8" stroke-dasharray="4 4"/><text x="358" y="290" class="mono lbl">.{Y}4</text>`;
+  s+=`<rect x="640" y="${ym-50}" width="120" height="34" rx="6" fill="var(--bg)" stroke="${C.mg}" stroke-width="1.6"/><text x="700" y="${ym-28}" text-anchor="middle" style="font-weight:600">DNS .3</text><line x1="700" y1="${ym-16}" x2="700" y2="${ym}" stroke="${C.mg}" stroke-width="1.8"/>`;
+ }
+ const mw=e===1?520:640;
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="min-width:${mw}px" role="img" aria-label="Network topology for experiment ${e}">${s}</svg>`;
+}
+
+/* ---------- sequence diagrams ---------- */
+const SEQ={
+ ftp:{l:['client tux{Y}3','server :21','server data port'],m:[
+  [0,1,'TCP SYN / SYN-ACK / ACK to port 21','c'],[1,0,'220 Welcome (may be multi-line: 220- … 220 )','c'],
+  [0,1,'USER anonymous','c'],[1,0,'331 Please specify the password','c'],[0,1,'PASS anonymous','c'],[1,0,'230 Login successful','c'],
+  [0,1,'TYPE I','c'],[1,0,'200 Switching to Binary mode','c'],[0,1,'PASV','c'],[1,0,'227 Entering Passive Mode (h1,h2,h3,h4,p1,p2)','c'],
+  [0,2,'TCP connect to h1.h2.h3.h4 : p1×256+p2','d'],[0,1,'RETR path/file','c'],[1,0,'150 Opening BINARY mode data connection','c'],
+  [2,0,'file bytes … then FIN (recv() returns 0)','d'],[1,0,'226 Transfer complete','c'],[0,1,'QUIT','c'],[1,0,'221 Goodbye','c']]},
+ arp:{l:['tux{Y}3 .1 (3c:ab)','tux{Y}4 .254 (26:6a)'],m:[
+  [0,1,'ARP who has .254? → ff:ff:ff:ff:ff:ff','a'],[1,0,'ARP .254 is at 26:6a (unicast)','a'],
+  [0,1,'ICMP Echo Request id, seq=1 (98 B)','i'],[1,0,'ICMP Echo Reply seq=1','i'],[0,1,'Echo Request seq=2 … one per second','i'],[1,0,'Echo Reply seq=2','i'],
+  [1,0,'ARP who has .1? (unicast, cache check)','a'],[0,1,'ARP .1 is at 3c:ab','a']]},
+ router:{l:['tux{Y}3 (3c:ab)','tux{Y}4 e1 (26:6a) | e2 (2d:ca)','tux{Y}2 (3c:d1)'],m:[
+  [0,1,'ARP who has 172.16.{Y}0.254? (broadcast)','a'],[1,0,'ARP reply 26:6a','a'],
+  [0,1,'Echo Req .{Y}0.1→.{Y}1.1 · 3c:ab→26:6a · TTL 64','i'],
+  [1,2,'ARP who has 172.16.{Y}1.1? (from 2d:ca)','a'],[2,1,'ARP reply 3c:d1','a'],
+  [1,2,'Echo Req same IPs · 2d:ca→3c:d1 · TTL 63','i'],[2,1,'Echo Reply .{Y}1.1→.{Y}0.1 · 3c:d1→2d:ca','i'],[1,0,'Echo Reply · 26:6a→3c:ab · TTL 63','i']]},
+ redirect:{l:['tux{Y}2','RC .{Y}1.254','tux{Y}4 .{Y}1.253','tux{Y}3'],m:[
+  [0,1,'Echo Req seq 1 → MAC of RC','i'],[1,2,'forwarded to tux{Y}4 (same interface)','i'],[2,3,'forwarded','i'],[3,2,'Echo Reply','i'],[2,0,'Echo Reply direct from tux{Y}4','i'],
+  [0,1,'Echo Req seq 2 → MAC of RC','i'],[1,0,'ICMP Redirect: use 172.16.{Y}1.253','r'],[1,2,'still forwarded','i'],
+  [0,2,'accept_redirects=1: seq 3+ go straight to tux{Y}4','i'],[2,3,'forwarded','i']]},
+ dns:{l:['tux{Y}3 10.227.20.{Y}3','DNS 10.227.20.3','185.15.58.224'],m:[
+  [0,1,'Query A www.wikipedia.org · ID 0xd39c · UDP 53','a'],[0,1,'Query AAAA www.wikipedia.org · ID 0x4881','a'],
+  [1,0,'Response 0xd39c: CNAME dyna.wikimedia.org, A 185.15.58.224 TTL 180','a'],[1,0,'Response 0x4881: CNAME …, AAAA 2a02:ec80:600:ed1a::1','a'],
+  [0,2,'ICMP Echo Request (via if_mng default route)','i'],[2,0,'ICMP Echo Reply','i'],
+  [0,1,'Query PTR 224.58.15.185.in-addr.arpa','a'],[1,0,'PTR text-lb.drmrs.wikimedia.org','a']]},
+ tcp:{l:['tux{Y}3','server :21','server :p1×256+p2'],m:[
+  [0,1,'SYN  seq=0  (MSS 1460)','c'],[1,0,'SYN-ACK  seq=0 ack=1','c'],[0,1,'ACK  ack=1','c'],
+  [1,0,'220 … / USER / PASS / TYPE I / PASV → 227','c'],
+  [0,2,'SYN','d'],[2,0,'SYN-ACK','d'],[0,2,'ACK','d'],[0,1,'RETR file → 150','c'],
+  [2,0,'data seq=1 len=1448, seq=1449 len=1448 …','d'],[0,2,'ACK ack=2897 (cumulative)','d'],
+  [2,0,'FIN-ACK after the last byte','d'],[0,2,'FIN-ACK, ACK','d'],[1,0,'226 Transfer complete','c'],[0,1,'QUIT → 221, then FIN both ways','c']]}
+};
+function seq(el){
+ const d=SEQ[el.dataset.seq], n=d.l.length, W=n===2?640:n===3?820:900, top=48, row=34, H=top+d.m.length*row+18;
+ const xs=d.l.map((_,i)=>Math.round(70+i*(W-140)/(n-1)));
+ const col={c:'currentColor',d:'var(--y0)',a:'var(--y1)',i:'var(--y0)',r:'var(--bad)'};
+ let s=`<defs>${Object.entries(col).map(([k,c])=>`<marker id="ah-${el.dataset.seq}-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:${c}"/></marker>`).join('')}</defs>`;
+ d.l.forEach((t,i)=>{s+=`<text x="${xs[i]}" y="20" text-anchor="middle" style="font-weight:600">${t}</text><line x1="${xs[i]}" y1="30" x2="${xs[i]}" y2="${H-6}" stroke="var(--line)" stroke-width="2"/>`});
+ d.m.forEach(([a,b,t,k],j)=>{const y=top+j*row+14, x1=xs[a], x2=xs[b], dir=x2>x1?1:-1, dash=k==='a'?'stroke-dasharray="6 4"':'';
+  s+=`<line x1="${x1+dir*4}" y1="${y}" x2="${x2-dir*6}" y2="${y}" stroke="${col[k]}" stroke-width="${k==='d'?3:1.8}" ${dash} marker-end="url(#ah-${el.dataset.seq}-${k})"/>`;
+  const lo=Math.min(x1,x2), hi=Math.max(x1,x2), cx=(lo+hi)/2;
+  s+=`<text x="${cx}" y="${y-6}" text-anchor="middle" class="lbl" style="font-size:12.5px">${esc(t)}</text>`});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W,640)}px" role="img" aria-label="Message sequence diagram">${s}</svg>`;
+}
+
+/* ---------- cwnd illustration ---------- */
+function cwnd(el){
+ const W=820,H=260,L=56,R=20,T=20,B=40, pw=W-L-R, ph=H-T-B;
+ // Reno: slow start to 32, loss (3 dup acks) at 32 -> 16, CA +1/RTT, loss at 24 -> 12, timeout at ~20 -> 1
+ const pts=[]; let c=1, ss=64, t=0;
+ const lossAt={5:'3dup',26:'3dup',41:'timeout'};
+ for(t=0;t<=52;t++){pts.push([t,c]);
+  if(lossAt[t]==='3dup'){ss=Math.max(2,Math.floor(c/2));c=ss;continue}
+  if(lossAt[t]==='timeout'){ss=Math.max(2,Math.floor(c/2));c=1;continue}
+  c=c<ss?Math.min(c*2,ss):c+1;
+ }
+ const mx=Math.max(...pts.map(p=>p[1]))+2, X=t=>L+t/52*pw, Y=v=>T+ph-v/mx*ph;
+ const path=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ');
+ let s=`<line x1="${L}" y1="${T+ph}" x2="${W-R}" y2="${T+ph}" stroke="currentColor"/><line x1="${L}" y1="${T}" x2="${L}" y2="${T+ph}" stroke="currentColor"/>`;
+ s+=`<text x="${W-R}" y="${H-10}" text-anchor="end">time (RTTs)</text><text x="${L-8}" y="${T+10}" text-anchor="end">cwnd</text>`;
+ s+=`<path d="${path}" fill="none" stroke="var(--y0)" stroke-width="3" stroke-linejoin="round"/>`;
+ const ann=[[2.5,'slow start: ×2 per RTT',-1],[5,'3 dup ACKs: halve',1],[15,'congestion avoidance: +1 MSS per RTT',-1],[41,'timeout: back to 1, slow start',1]];
+ ann.forEach(([t,txt,side])=>{const p=pts[Math.round(t)]||pts[0];const x=X(t),y=Y(p[1]);s+=`<circle cx="${x}" cy="${y}" r="4" fill="var(--y1)"/><text x="${x+8}" y="${y+(side<0?-10:20)}" class="lbl" style="font-size:12.5px">${txt}</text>`});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="min-width:600px" role="img" aria-label="Illustrative TCP Reno congestion window over time">${s}</svg>`;
+}
+
+/* ---------- quizzes ---------- */
+const QZ={
+p1:[
+ ['In passive mode, who opens the data connection, and to where?',['The server, from its port 20 to a port the client announced with PORT','The server, by reusing the control connection on port 21','The client, connecting to the IP and port given in the 227 reply','Nobody: the file comes back over the control connection after 150'],2,'In passive mode the server listens and announces where (227 h1,h2,h3,h4,p1,p2); the client calls connect(). Active mode (PORT, server connects from port 20) is the one that breaks behind NAT.'],
+ ['The server replies 227 Entering Passive Mode (172,16,1,10,195,80). Which port does the client connect to?',['50000','19580','49920','275'],0,'195 × 256 + 80 = 49920 + 80 = 50000. 49920 forgets p2; 275 just adds the two numbers.'],
+ ['How does the client know that a multi-line reply such as 220-… has ended?',['The server sends an empty line containing only CRLF','The first line says how many continuation lines will follow it','The server pauses, so recv() returns 0 bytes','A line starts with the same code followed by a space'],3,'RFC 959: the first line is "xyz-text", the last is "xyz text". recv() returning 0 means the connection was closed, not the end of a reply.'],
+ ['Which first digit marks a preliminary reply, meaning another reply will follow for the same command?',['2, as in 226','1, as in 150','3, as in 331','4, as in 425'],1,'1yz = preliminary (150, then 226 later). 3yz is intermediate: the server is waiting for another command from you (331 waits for PASS).'],
+ ['Why does the client send TYPE I before RETR?',['So the file is sent byte for byte, with no line-ending conversion','To ask the server for the size of the file before downloading it','To tell the server to enter passive mode and open a listening port','Because RETR is refused until the client has identified itself'],0,'TYPE I (image/binary) sends bytes as they are. In ASCII mode line endings may be converted, which corrupts an ISO or a .gz. Identification is USER/PASS; passive mode is PASV.'],
+ ['What does gethostbyname("ftp.netlab.fe.up.pt") give you?',['A socket already connected to the host on port 21','A struct sockaddr_in with family, port and address all filled in','The text of the server\'s 220 greeting','A struct hostent whose h_addr_list holds the addresses'],3,'It only resolves the name (DNS through /etc/resolv.conf). You copy h_addr_list[0] into your own sockaddr_in and set the port with htons().'],
+ ['Why is the port written with htons() when filling sin_port?',['It converts the port number from a text string into an integer','It reserves the port so that no other process can bind it','Headers carry the port in big-endian (network) byte order','Ports above 1023 need a privileged conversion before use'],2,'x86 is little-endian, protocol headers are big-endian. htons = host to network short (16 bits).'],
+ ['Running download ftp://rcom:rcom@ftp.netlab.fe.up.pt/ftp/pipe.txt, what ends up on disk?',['ftp/pipe.txt, recreating the server\'s directory locally','pipe.txt in the current directory','Nothing: RFC 1738 forbids a password inside a URL','pipe.txt in the home directory of the user rcom'],1,'The file name is the last path component, saved in the current working directory. RFC 1738 allows user:password@ (it is just insecure).']],
+e1:[
+ ['tux{Y}3 has an empty ARP cache and pings 172.16.{Y}0.254. What is the destination MAC of the first frame it sends?',['ec:75:0c:c2:26:6a, the MAC of tux{Y}4','ff:ff:ff:ff:ff:ff','00:00:00:00:00:00, because the MAC is still unknown','The MAC of the default gateway 10.227.20.254'],1,'The first frame is an ARP request, sent to broadcast. 00:00:00:00:00:00 appears inside the ARP payload as the target hardware address, not in the Ethernet header.'],
+ ['How is the ARP reply addressed?',['Broadcast, so every host on the LAN can update its cache','Multicast to all the routers on the segment','Broadcast at layer 2, but unicast at the IP layer','Unicast, straight back to the MAC of the host that asked'],3,'The request contained the asker\'s MAC and IP, so the reply goes straight back to it.'],
+ ['Which field tells the receiver that an Ethernet frame carries ARP?',['EtherType 0x0806','IP Protocol field = 1','EtherType 0x0800','The first byte of the destination MAC address'],0,'0x0806 = ARP, 0x0800 = IPv4. Protocol 1 is ICMP inside an IP header, and ARP has no IP header.'],
+ ['A ping frame shows Length 98 in Wireshark. Where do the 98 bytes come from?',['20 IP + 20 TCP + 58 bytes of data','14 Ethernet + 84 data, with no IP header','14 Ethernet + 20 IP + 8 ICMP + 56 data','A 64-byte minimum frame plus 34 bytes of padding'],2,'Default ping payload is 56 bytes; ICMP header 8; IP header 20 (Total Length 84); Ethernet header 14.'],
+ ['Received ARP frames show 60 bytes although ARP needs only 42. Why?',['The switch adds an 18-byte VLAN tag to every frame','ARP replies carry a timestamp that requests do not','Wireshark counts the preamble and the frame check sequence','Short frames are padded to the minimum size'],3,'The minimum Ethernet frame is 64 bytes including the 4-byte FCS, which the NIC strips: 60 bytes captured. Frames you send yourself may show 42 because they are captured before padding.'],
+ ['Which ICMP types does ping produce?',['Echo Request (8) and Echo Reply (0)','Echo Request (0) and Echo Reply (8)','Time Exceeded (11) and Port Unreachable (3)','Redirect (5) and Echo Reply (0)'],0,'Request is type 8, reply type 0. Types 11 and 3 are what traceroute provokes; 5 is the Redirect of Exp 4.'],
+ ['Why is the loopback interface (lo, 127.0.0.1) useful?',['It is the interface the switch console uses on the tux','It forwards packets between if_e1 and if_e2 when forwarding is on','It lets local processes talk over TCP/IP without a network','It holds the default route to 10.227.20.254'],2,'Loopback returns packets to the same host: local client–server communication and testing the stack with no cable.']],
+e2:[
+ ['After the bridges exist, tux{Y}3 pings 172.16.{Y}1.1 (tux{Y}2). What happens?',['No reply: with no route, it leaves via the default route on if_mng','It works, because both tuxes still share one physical switch','The ARP request crosses to bridge{Y}1 but the reply is dropped','The switch replies with ICMP Host Unreachable'],0,'tux{Y}3 has no route to 172.16.{Y}1.0/24, so the default route (10.227.20.254 on if_mng) is used: nothing even appears on if_e1. ip route get 172.16.{Y}1.1 shows it.'],
+ ['tux{Y}3 runs ping -b 172.16.{Y}0.255. Who receives the echo requests?',['tux{Y}4 and tux{Y}2, since broadcasts flood every switch port','Only tux{Y}3 itself, through the loopback','Only tux{Y}4, the other member of bridge{Y}0','Nobody: the switch drops broadcast frames by default'],2,'Broadcasts flood only the ports of the same bridge. tux{Y}2\'s capture was empty over the same period.'],
+ ['How many broadcast domains exist after Exp 2, and how do the logs show it?',['One: every capture shows the same broadcast frames, because there is a single physical switch','Three: one per tux','One per IP address, because each tux has its own /24','Two: broadcasts never appear in the other bridge\'s captures'],3,'One broadcast domain per bridge. The broadcast from tux{Y}3 shows up at tux{Y}3 and tux{Y}4 only; the one from tux{Y}2 only at tux{Y}2.'],
+ ['Which command puts the port of tux{Y}3 into bridge{Y}0?',['/ip address add address=172.16.{Y}0.1/24 interface=ether{P3}','/interface bridge port add bridge=bridge{Y}0 interface=ether{P3}','/interface ethernet set ether{P3} bridge=bridge{Y}0','ifconfig ether{P3} bridge{Y}0'],1,'Bridge membership is under /interface bridge port. First remove the port from the default bridge with port remove [find interface=etherN].'],
+ ['Why remove a port from the default bridge before adding it to bridge{Y}0?',['Ports must be disabled and re-enabled to learn MAC addresses','The default bridge holds the switch\'s own IP address','A port can belong to only one bridge','Removing it resets the switch\'s MAC address table'],2,'A port is a member of one bridge at a time; RouterOS refuses to add it to a second one.'],
+ ['tux{Y}2 runs ping -b 172.16.{Y}1.255 and gets 100% loss. Why?',['No other host is connected to bridge{Y}1 yet','Broadcast pings need IP forwarding on the sender','The broadcast address of 172.16.{Y}1.0/24 is 172.16.{Y}1.0','The switch only forwards broadcasts inside the default bridge'],0,'In Exp 2 nothing else is in bridge{Y}1 (tux{Y}4\'s E2 is connected only in Exp 3), so nobody can answer. The broadcast address is .255.']],
+e3:[
+ ['What makes tux{Y}4 forward packets between its two interfaces?',['A default route on tux{Y}4 pointing to tux{Y}2','Giving if_e1 and if_e2 addresses in the same /24','Disabling icmp_echo_ignore_broadcasts','net.ipv4.ip_forward=1 (with FORWARD accepting)'],3,'ip_forward turns the host into a router; the iptables FORWARD chain must not drop the packets. icmp_echo_ignore_broadcasts only affects answering broadcast pings.'],
+ ['tux{Y}3 pings tux{Y}2 (172.16.{Y}1.1). On tux{Y}3\'s if_e1, which destination MAC does the echo request carry?',['The MAC of tux{Y}2\'s if_e1','The MAC of tux{Y}4\'s if_e1','The MAC of tux{Y}4\'s if_e2','ff:ff:ff:ff:ff:ff, because tux{Y}2 is on another network'],1,'The frame goes to the next hop (gateway 172.16.{Y}0.254), while the IP destination stays 172.16.{Y}1.1.'],
+ ['As the echo request crosses tux{Y}4, what changes in the packet?',['The Ethernet addresses are rewritten and TTL drops by 1','The source IP becomes 172.16.{Y}1.253 and TTL stays the same','Nothing changes: a router only reads the headers','The destination IP becomes tux{Y}4\'s and the MACs stay'],0,'A router builds a new Ethernet header for the next link and decrements TTL (64 → 63). IP addresses stay end to end (no NAT here).'],
+ ['ARP caches are cleared and tux{Y}3 pings tux{Y}2. Which ARP requests appear?',['tux{Y}3 asks for 172.16.{Y}1.1, and tux{Y}2 answers through the router','Only tux{Y}4 sends ARP, on both of its interfaces','tux{Y}3 asks for .{Y}0.254, tux{Y}4 asks for .{Y}1.1','None: the router answers ARP for every network (proxy ARP)'],2,'Each LAN resolves only its own next hop. ARP never crosses a router.'],
+ ['In route -n, what does flag G mean?',['This entry is the default route','Packets go via a gateway (next hop), not direct','The route was learned from a gateway protocol such as OSPF','The entry applies globally to all interfaces'],1,'U = up, G = uses a gateway, H = host route. The default route usually has UG, but G alone does not mean default.'],
+ ['From tux{Y}3, replies from 172.16.{Y}0.254 and 172.16.{Y}1.253 both have TTL 64. Why not 63 for .{Y}1.253?',['tux{Y}4 did not forward it, because ip_forward was off','ICMP echo replies restart their TTL at 64 on every hop','TTL is only decremented for TCP traffic','Both addresses belong to tux{Y}4, so no router is crossed'],3,'The reply is created by tux{Y}4 itself and delivered directly on bridge{Y}0. Only 172.16.{Y}1.1 (tux{Y}2) is one hop away: TTL 63.'],
+ ['Which route must tux{Y}2 have for the replies to reach tux{Y}3?',['172.16.{Y}0.0/24 via 172.16.{Y}1.253','172.16.{Y}0.0/24 via 172.16.{Y}0.254','172.16.{Y}1.0/24 via 172.16.{Y}1.253','default via 172.16.{Y}0.1'],0,'The gateway must be on a network tux{Y}2 is directly connected to: tux{Y}4\'s address on bridge{Y}1.'],
+ ['Why run iptables -P FORWARD ACCEPT and iptables -F FORWARD on tux{Y}4?',['To enable NAT between the two networks','To let tux{Y}4 answer pings to its own addresses','So no firewall rule drops forwarded packets','To turn on ICMP redirects'],2,'FORWARD filters packets routed through the host. Packets to tux{Y}4 itself go through INPUT. NAT would be the nat table, POSTROUTING.']],
+e4:[
+ ['Which RouterOS command gives RC its route to tux{Y}3\'s network?',['/ip route add dst-address=172.16.{Y}0.0/24 gateway=172.16.{Y}1.253','/ip route add dst-address=172.16.{Y}0.0/24 gateway=172.16.{Y}0.254','/ip address add address=172.16.{Y}0.0/24 interface=ether2','/ip route add dst-address=0.0.0.0/0 gateway=172.16.{Y}1.253'],0,'The gateway must be reachable from RC: tux{Y}4\'s address on bridge{Y}1. RC\'s default route goes to 172.16.1.254, not to tux{Y}4.'],
+ ['tux{Y}2 routes 172.16.{Y}0.0/24 via RC and ignores redirects. Which path does the echo reply from tux{Y}3 take?',['tux{Y}3 → tux{Y}4 → RC → tux{Y}2, mirroring the request','tux{Y}3 → RC → tux{Y}2, through the lab network','It is dropped by RC, which only sees one direction','tux{Y}3 → tux{Y}4 → tux{Y}2 directly, never through RC'],3,'tux{Y}3 sends to its gateway tux{Y}4, and tux{Y}4 is directly connected to tux{Y}2\'s network. In the capture the reply\'s source MAC is tux{Y}4\'s. The path is asymmetric.'],
+ ['When does RC send an ICMP Redirect to tux{Y}2?',['When it has no route to the destination and must drop the packet','Whenever NAT translates a packet coming from tux{Y}2 to the lab','When a packet would leave by the interface it arrived on','When tux{Y}2 sends with a TTL that is too small to arrive'],2,'In that case the next hop (tux{Y}4) is on the sender\'s own network, so tux{Y}2 could have sent it there directly. RC still forwards the packet.'],
+ ['With accept_redirects=1, what does tux{Y}2 do after receiving the Redirect?',['It deletes its static route via RC permanently','It caches a route via tux{Y}4 and sends to tux{Y}4\'s MAC','It forwards the Redirect to tux{Y}3 so that it also updates its routing table','It answers RC with an ICMP Redirect acknowledgement'],1,'ip route get showed via 172.16.{Y}1.253 marked redirected; from request 3 the destination MAC was tux{Y}4\'s. The static route stays in route -n.'],
+ ['traceroute -n 172.16.{Y}0.1 from tux{Y}2, route via RC, redirects ignored. Which hops appear?',['172.16.{Y}1.253 → 172.16.{Y}0.1','172.16.{Y}1.254 → 172.16.1.254 → 172.16.{Y}0.1','Only 172.16.{Y}0.1, because routers never answer traceroute probes','172.16.{Y}1.254 → 172.16.{Y}1.253 → 172.16.{Y}0.1'],3,'Probes go to RC first (TTL 1 expires there), then to tux{Y}4, then tux{Y}3 answers. With the route back via tux{Y}4 the RC hop disappears.'],
+ ['How does traceroute discover each hop?',['TTL 1, 2, 3…; each router answers Time Exceeded','Each router appends its address in an IP Record Route option','It sends ARP requests for every address along the path','RC tells it the whole path inside an ICMP Redirect'],0,'Each router that decrements TTL to 0 drops the probe and answers ICMP type 11. The destination answers Port Unreachable (UDP probes).'],
+ ['What does the masquerade rule on RC\'s ether1 do to tux{Y}3\'s ping to 172.16.1.10?',['Rewrites the destination to RC\'s own address so the server never sees it','Encrypts the packet between RC and the lab router','Swaps source 172.16.{Y}0.1 for 172.16.1.{Y}1, undone on the reply','Adds a route on the server back to 172.16.{Y}0.0/24'],2,'Source NAT: the server replies to RC\'s address, which it can reach; RC\'s connection table maps the reply back to tux{Y}3.'],
+ ['NAT disabled, tux{Y}3 pings 172.16.1.10 with 100% loss. What does tux{Y}3\'s capture show?',['Requests and replies, but the replies carry a bad checksum','Only echo requests, with no reply of any kind','ICMP Destination Unreachable from RC for every request','No packets at all, since tux{Y}3 has no route'],1,'The request reaches the server with source 172.16.{Y}0.1. The reply goes to the server\'s gateway 172.16.1.254, which has no route to the private bench network, so it is lost silently.'],
+ ['After the reset, disabling NAT rule 0 alone did not stop NAT. Why?',['Rule 0 cannot be disabled, only removed','The lab router 172.16.1.254 also does NAT','A second masquerade rule was still active','The switch performs NAT between the bridges'],2,'RC came with a defconf masquerade rule (out-interface-list=WAN) and we had added another. /ip firewall nat disable 0,1 turned both off.']],
+e5:[
+ ['How do you point a tux at the lab DNS server?',['route add default gw 10.227.20.3','Add "10.227.20.3 ftp.netlab.fe.up.pt" to /etc/hosts','nameserver 10.227.20.3 in /etc/resolv.conf','sysctl net.ipv4.dns=10.227.20.3'],2,'The resolver reads /etc/resolv.conf. /etc/hosts maps fixed names without DNS; there is no such sysctl.'],
+ ['Which transport and port do the DNS queries in the capture use?',['UDP, port 53','TCP, port 53','UDP, port 67','TCP, port 21'],0,'Normal queries use UDP 53; TCP 53 is for large responses and zone transfers. 67 is DHCP, 21 is FTP.'],
+ ['Why was the Exp 5 capture taken on if_mng and not on if_e1?',['if_e1 drops UDP packets because of the NAT on RC','The DNS server is on the management network, reached via if_mng','Wireshark only decodes DNS on interfaces that hold the default route','if_e1 loses its IPv4 address when resolv.conf is rewritten'],1,'10.227.20.3 is on 10.227.20.0/24, directly connected through if_mng. DNS traffic never touches if_e1 or RC.'],
+ ['ping www.wikipedia.org sends two queries with different Transaction IDs. What are they?',['One to the primary and one to the backup DNS server','A query and its retransmission after a timeout','An NS query and an MX query','Type A (IPv4) and type AAAA (IPv6)'],3,'The resolver asks for both address families (IDs 0xd39c and 0x4881). Each response repeats its query\'s ID.'],
+ ['The answer carries A 185.15.58.224 with TTL 180. What does the TTL tell the resolver?',['How many seconds it may cache the record','How many routers the response may cross','How many queries per second the server accepts','How long ping should wait for each reply'],0,'DNS TTL is a cache lifetime in seconds, unrelated to the IP TTL. The CNAME had a much longer one (6613 s).'],
+ ['After the first reply, ping sends a query for 224.58.15.185.in-addr.arpa. What is it?',['A check that the A record has not expired yet','A query to the root servers for the .org zone','An IPv6 lookup written in reversed form','A PTR (reverse) lookup to print the host name'],3,'Reverse lookups live under in-addr.arpa with the address bytes reversed. ping -n skips them.'],
+ ['ping services.netlab.fe.up.pt failed with "Name or service not known". What did the DNS server answer?',['SERVFAIL, the server could not reach the root','NXDOMAIN: the name does not exist','Nothing, the query timed out','REFUSED, recursion not allowed']
+ ,1,'RCODE 3, NXDOMAIN. The name in the guide does not exist; 10.227.20.3 is ns1.netlab.fe.up.pt, so we configured it by IP.']],
+e6:[
+ ['How many TCP connections does the download application open?',['One: commands and data share port 21','Two: control (21) and data (port from 227)','Three: control, data and one for DNS','One per 8 KB block received with recv()'],1,'Control to port 21, data to p1×256+p2. DNS uses UDP, and recv() calls do not open connections.'],
+ ['Which segments open a TCP connection?',['SYN, ACK, FIN','SYN, SYN, ACK, ACK','SYN, SYN-ACK, ACK','RST, SYN-ACK, ACK'],2,'The three-way handshake. Each SYN consumes one sequence number, which is why the first data byte is seq 1 (relative).'],
+ ['A data segment has Seq=1 and 1448 bytes of payload. If it arrives in order, what Ack does the receiver send?',['1','1448','2896','1449'],3,'Ack = next byte expected = 1 + 1448. 2896 would acknowledge two full segments.'],
+ ['How can TCP detect a lost segment before the timeout expires?',['Three duplicate ACKs for the same byte','The receiver sends a NAK naming the missing sequence number','A checksum mismatch in the following segment','The Window field drops to zero'],0,'Fast retransmit: segments after a hole make the receiver repeat the same ACK. TCP has no NAKs; window 0 is flow control.'],
+ ['In slow start, how does the congestion window grow?',['By one MSS per RTT','It stays fixed at the receiver\'s advertised window','It roughly doubles every RTT','It is halved every RTT until losses stop'],2,'+1 MSS per ACK means doubling per RTT. +1 MSS per RTT is congestion avoidance; halving is the reaction to a loss.'],
+ ['Which TCP header field does the receiver use for flow control?',['Sequence Number','Window','Urgent Pointer','Checksum'],1,'Window = how many more bytes the receiver can buffer. The congestion window is internal to the sender and not in the header.'],
+ ['tux{Y}2 starts a second download over the same path. What should happen to tux{Y}3\'s throughput?',['It stays the same, because each tux has its own cable to the switch','It drops to zero until tux{Y}2 finishes','It doubles, because the window is shared','It falls to about half while both run, then recovers'],3,'Both flows share the RC → server bottleneck; congestion control pushes them toward equal shares. After tux{Y}2 stops, tux{Y}3 climbs back.'],
+ ['On the data connection of a RETR, who normally sends FIN first?',['The server, after the last byte','The client, after it sends QUIT','The switch, when the link goes idle','Neither: data connections end with RST'],0,'The server closes the data connection to mark end of file; recv() then returns 0 on the client, which then reads 226 on the control connection.']]
+};
+let store={}; try{store=JSON.parse(localStorage.getItem('rclab2-quiz')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('rclab2-quiz',JSON.stringify(store))}catch(e){}};
+function quiz(el){
+ const id=el.dataset.quiz, qs=QZ[id];
+ el.innerHTML=`<div class="quiz-h"><strong>Quiz</strong><span><span class="score" id="sc-${id}"></span> <button class="btn" type="button" data-reset="${id}">Reset</button></span></div>`+
+  qs.map((q,i)=>`<div class="q" data-i="${i}"><p class="qt">${i+1}. ${esc(q[0])}</p><div class="opts">${q[1].map((o,j)=>`<button type="button" class="opt" id="q-${id}-${i}-${j}" data-j="${j}"><b>${'ABCD'[j]}</b><span>${esc(o)}</span></button>`).join('')}</div><p class="expl" hidden></p></div>`).join('');
+ $$('.q',el).forEach(qd=>{const i=+qd.dataset.i;$('.expl',qd).textContent=qs[i][3];
+  $$('.opt',qd).forEach(b=>b.addEventListener('click',()=>{(store[id]=store[id]||{})[i]=+b.dataset.j;save();paint(el)}))});
+ $('[data-reset]',el).addEventListener('click',()=>{delete store[id];save();paint(el)});
+}
+function paint(el){
+ const id=el.dataset.quiz, qs=QZ[id], ans=store[id]||{}; let ok=0,done=0;
+ $$('.q',el).forEach(qd=>{const i=+qd.dataset.i, a=ans[i], has=a!==undefined;
+  if(has){done++; if(a===qs[i][2]) ok++;}
+  $$('.opt',qd).forEach(b=>{const j=+b.dataset.j;b.disabled=has;b.classList.toggle('right',has&&j===qs[i][2]);b.classList.toggle('wrong',has&&j===a&&a!==qs[i][2])});
+  const ex=$('.expl',qd); ex.hidden=!has;});
+ $('#sc-'+id).textContent=`${ok} / ${qs.length} correct${done<qs.length?` · ${qs.length-done} left`:''}`;
+ const nav=$(`#toc a[href="#${{p1:'part1',e1:'exp1',e2:'exp2',e3:'exp3',e4:'exp4',e5:'exp5',e6:'exp6'}[id]}"]`);
+ if(nav){let sc=$('.sc',nav); if(!sc){sc=document.createElement('span');sc.className='sc';nav.appendChild(sc)} sc.textContent=done?` ${ok}/${qs.length}`:'';}
+}
+
+/* ---------- code blocks with Copy ---------- */
+function codeBlocks(){
+ $$('pre[data-h]').forEach(p=>{const w=document.createElement('div');w.className='code';
+  const h=document.createElement('div');h.className='code-h';const t=document.createElement('span');t.textContent=p.dataset.h;
+  const b=document.createElement('button');b.type='button';b.textContent='Copy';
+  b.addEventListener('click',async()=>{const txt=[...p.childNodes].filter(n=>!(n.classList&&n.classList.contains('c'))).map(n=>n.textContent).join('').replace(/[ \t]+$/gm,'');
+   try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)});
+  h.append(t,b);p.parentNode.insertBefore(w,p);w.append(h,p)});
+}
+
+/* ---------- step-by-step walkthroughs (Exp 3–6) ---------- */
+const rt=(...rows)=>`<div class="rt"><div><span>Destination</span><span>Gateway</span><span>Iface</span></div>${rows.map(r=>`<div class="${r[3]?'hit':''}"><span>${r[0]}</span><span>${r[1]}</span><span>${r[2]}${r[3]?' ← match':''}</span></div>`).join('')}</div>`;
+const WB='var(--y0)', WO='var(--y1)', WL='var(--lab)', WM='var(--mg)';
+let walkN=0;
+function walk(el,cfg){
+ if(!el) return;
+ const {W,H,lans=[],nodes,paths={},texts='',steps:S,mw=680}=cfg;
+ const svg=(s)=>{
+  const id='wk'+(walkN++); let g=`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker></defs>`;
+  lans.forEach(l=>{g+=`<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2??l.x1}" y2="${l.y2??l.y1}" stroke="${l.c}" stroke-width="${l.w||7}"${l.dash?` stroke-dasharray="${l.dash}"`:''}/>`; if(l.label) g+=`<text x="${l.lx}" y="${l.ly}" text-anchor="${l.a||'middle'}" class="lbl" style="fill:${l.c};font-weight:600">${l.label}</text>`});
+  g+=texts;
+  nodes.forEach((n,k)=>{const on=(s.act||[]).includes(k), lines=n.lines||[], cnt=1+(n.r?1:0)+lines.length, h=22+18*cnt, w=n.w, x0=n.x-w/2, y0=n.y-h/2;
+   if(on) g+=`<rect x="${x0-5}" y="${y0-5}" width="${w+10}" height="${h+10}" rx="11" fill="none" stroke="var(--hi)" stroke-width="5"/>`;
+   g+=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="8" fill="${on?'var(--plane2)':'var(--bg)'}" stroke="var(--ink)" stroke-width="${on?2.5:1.5}"/>`;
+   let yy=y0+24; g+=`<text x="${n.x}" y="${yy}" text-anchor="middle" style="font-weight:700;font-size:16px">${n.n}</text>`;
+   if(n.r){yy+=18; g+=`<text x="${n.x}" y="${yy}" text-anchor="middle" style="fill:var(--mute)">${n.r}</text>`}
+   lines.forEach(([t,c])=>{yy+=18; g+=`<text x="${n.x}" y="${yy}" text-anchor="middle" class="mono" style="font-size:13px;font-weight:600;fill:${c||'var(--mute)'}">${t}</text>`});
+  });
+  (s.arrows||[]).forEach(([key,label,env])=>{const p=paths[key]; if(!p) return;
+   g+=`<polyline points="${p.p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#${id})"/>`;
+   if(label) g+=`<text x="${p.l[0]}" y="${p.l[1]}" text-anchor="${p.a||'middle'}" class="lbl" style="font-weight:600">${label}</text>`;
+   if(env){let best=0,ex=0,ey=0; for(let i=1;i<p.p.length;i++){const [a,b]=p.p[i-1],[c,d]=p.p[i],len=Math.hypot(c-a,d-b); if(len>best){best=len;ex=a+(c-a)*.25;ey=b+(d-b)*.25}} if(p.e){ex=p.e[0];ey=p.e[1]}
+    g+=`<g transform="translate(${ex-15},${ey-10})"><rect width="30" height="20" rx="2" fill="var(--hi)" stroke="#141414" stroke-width="1.5"/><path d="M0,0L15,11L30,0" fill="none" stroke="#141414" stroke-width="1.5"/></g>`}
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="min-width:${mw}px" role="img" aria-label="${s.t.replace(/"/g,'').replace(/{Y}/g,'Y')}">${g}</svg>`;
+ };
+ const pk=p=>{if(!p) return ''; const hl=p.hl||[], m=(k,v)=>hl.includes(k)?`<mark>${v}</mark>`:v;
+  const eth=p.noeth?`<span class="lab">Ethernet envelope</span><i>${p.noeth===1?'removed by the router; a new one is made for the next LAN':p.noeth}</i>`:`<span class="lab">Ethernet envelope · only valid on this LAN</span>from ${m('eth',p.eth[0])} → to ${m('eth',p.eth[1])}`;
+  const ip=`<span class="lab">IP letter inside</span>from ${m('src',m('ip',p.ip[0]))} → to ${m('dst',m('ip',p.ip[1]))}${p.ip[2]?` · TTL ${m('ttl',p.ip[2])}`:''}`;
+  const inner=p.inner?`<div class="in"><span class="lab">${p.innerLab||'inside the IP packet'}</span>${m('inner',p.inner)}</div>`:'';
+  return `<div class="pkt"><div class="eth">${eth}<div class="ip">${ip}${inner}</div></div></div>`};
+ el.innerHTML=`<div class="walk-ctl"><button class="btn" data-d="-1">← Previous</button><button class="btn" data-d="1">Next →</button><span class="n" aria-live="polite"></span><div class="dots">${S.map((_,i)=>`<button aria-label="Step ${i+1}">${i+1}</button>`).join('')}</div></div>`
+  +S.map(s=>`<div class="st"><h4>${s.t}</h4><div class="scroll">${svg(s)}</div>${pk(s.pkt)}<div class="read">${s.h}</div></div>`).join('');
+ const st=$$('.st',el), dots=$$('.dots button',el); let cur=0;
+ const go=i=>{cur=Math.max(0,Math.min(S.length-1,i)); st.forEach((d,k)=>d.classList.toggle('on',k===cur)); dots.forEach((d,k)=>d.classList.toggle('on',k===cur)); $('.n',el).textContent=`Step ${cur+1} / ${S.length}`; $('[data-d="-1"]',el).disabled=cur===0; $('[data-d="1"]',el).disabled=cur===S.length-1;};
+ $$('[data-d]',el).forEach(b=>b.addEventListener('click',()=>go(cur+ +b.dataset.d)));
+ dots.forEach((d,k)=>d.addEventListener('click',()=>go(k)));
+ el.tabIndex=0; el.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(cur+1);e.preventDefault()} if(e.key==='ArrowLeft'){go(cur-1);e.preventDefault()}});
+ go(0);
+}
+
+/* Exp 3: one ping through tux{Y}4 */
+function walk3(){
+ const IP3='172.16.{Y}0.1 (tux{Y}3)', IP2='172.16.{Y}1.1 (tux{Y}2)';
+ const S=[
+ {t:'1. The goal',act:[0,2],h:`<p>On tux{Y}3 we type <code>ping 172.16.{Y}1.1</code>. The digit after {Y} is <b class="k-lan1">1</b>, so this is tux{Y}2 on the <b class="k-lan1">orange LAN</b>. tux{Y}3 only has a cable into the <b class="k-lan0">blue LAN</b>. No wire joins tux{Y}3 and tux{Y}2, so the packet has to go through tux{Y}4, the only machine plugged into both LANs.</p>`},
+ {t:'2. tux{Y}3 checks its routing table',act:[0],h:`<p>Before sending, tux{Y}3 asks: "is 172.16.{Y}1.1 on my own LAN?" It looks for the matching line in <code>route -n</code>:</p>${rt(['172.16.{Y}0.0/24','0.0.0.0 (direct)','if_e1',0],['172.16.{Y}1.0/24','172.16.{Y}0.254','if_e1',1])}<p>The second line matches. We added it with <code>route add -net 172.16.{Y}1.0/24 gw 172.16.{Y}0.254</code>. It says: "to reach the orange LAN, give the packet to <b>172.16.{Y}0.254</b>". That is tux{Y}4's card on the blue LAN. Without this line the packet would leave by the default route (the management network) and never reach tux{Y}4.</p>`},
+ {t:'3. ARP on the blue LAN: who is .{Y}0.254?',act:[0,1],up:{seg:0,dir:1,label:'ARP: who has .{Y}0.254?'},down:{seg:0,dir:-1,label:'reply: I am 26:6a'},h:`<p>To address the envelope, tux{Y}3 needs the router's <b>MAC</b>. It broadcasts an ARP request on the blue LAN, and tux{Y}4's if_e1 answers with its MAC, <b>26:6a</b>.</p><p>tux{Y}3 asks for the <b>router's</b> MAC, not tux{Y}2's. tux{Y}2 is on the other LAN and can't hear this broadcast.</p>`},
+ {t:'4. tux{Y}3 sends the ping on the blue LAN',act:[0,1],up:{seg:0,dir:1,label:'ping · TTL 64',env:1},pkt:{eth:['3c:ab (tux{Y}3)','26:6a (tux{Y}4 if_e1)'],ip:[IP3,IP2,'64']},h:`<p>Compare the two layers. The <b>envelope</b> (Ethernet) is addressed to the <b>router</b>. The <b>letter</b> inside (IP) is addressed to <b>tux{Y}2</b>. That mismatch is what sending "through" a router means.</p>`},
+ {t:'5. What the router does',act:[1],pkt:{noeth:1,ip:[IP3,IP2,'63'],hl:['ttl']},h:`<ol><li>The frame's destination is tux{Y}4's own MAC (26:6a), so tux{Y}4 takes it and removes the envelope.</li><li>The letter is for 172.16.{Y}1.1, which is <b>not tux{Y}4</b>. A normal PC would drop it here. We ran <code>sysctl net.ipv4.ip_forward=1</code>, so tux{Y}4 <b>forwards</b> it instead. <code>iptables -P FORWARD ACCEPT</code> stops the firewall from blocking it.</li><li>tux{Y}4 checks its own table. The orange LAN is <b>directly connected</b> on if_e2, so no gateway is needed:</li></ol>${rt(['172.16.{Y}0.0/24','0.0.0.0 (direct)','if_e1',0],['172.16.{Y}1.0/24','0.0.0.0 (direct)','if_e2',1])}<ol start="4"><li>It lowers the <b>TTL from 64 to 63</b> and recomputes the IP checksum, because the checksum covers the TTL.</li><li>The old envelope is thrown away. The orange LAN needs a new one.</li></ol>`},
+ {t:'6. ARP on the orange LAN: who is .{Y}1.1?',act:[1,2],up:{seg:1,dir:1,label:'ARP: who has .{Y}1.1?'},down:{seg:1,dir:-1,label:'reply: I am 3c:d1'},h:`<p>Now the router needs tux{Y}2's MAC. It asks from its orange card (if_e2, MAC 2d:ca), and tux{Y}2 answers <b>3c:d1</b>. This is a second, separate ARP on the other LAN: <b>ARP never crosses a router</b>.</p>`},
+ {t:'7. The router sends a new frame on the orange LAN',act:[1,2],up:{seg:1,dir:1,label:'ping · TTL 63',env:1},pkt:{eth:['2d:ca (tux{Y}4 if_e2)','3c:d1 (tux{Y}2)'],ip:[IP3,IP2,'63'],hl:['eth','ttl']},h:`<p>Compare with step 4. <b>Both MACs changed</b> (new envelope) and <b>TTL dropped by 1</b>. The IP source and destination are <b>exactly the same</b>. tux{Y}2 sees a ping "from 172.16.{Y}0.1", even though the frame physically came from tux{Y}4.</p>`},
+ {t:'8. tux{Y}2 replies',act:[2,1],up:{seg:1,dir:-1,label:'reply · TTL 64',env:1},pkt:{eth:['3c:d1 (tux{Y}2)','2d:ca (tux{Y}4 if_e2)'],ip:[IP2,IP3,'64'],hl:['eth','ip']},h:`<p>The reply goes to 172.16.{Y}0.1, on the blue LAN. tux{Y}2 uses the route we added on it:</p>${rt(['172.16.{Y}1.0/24','0.0.0.0 (direct)','if_e1',0],['172.16.{Y}0.0/24','172.16.{Y}1.253','if_e1',1])}<p>So the envelope goes to the router's orange card. No new ARP is needed, because tux{Y}2 learned 2d:ca from the router's request in step 6.</p><p>Without this route the request would still arrive, but the reply would leave through the default route (management network) and be lost. <b>Routes are needed in both directions.</b></p>`},
+ {t:'9. The router forwards the reply back',act:[1,0],up:{seg:0,dir:-1,label:'reply · TTL 63',env:1},pkt:{eth:['26:6a (tux{Y}4 if_e1)','3c:ab (tux{Y}3)'],ip:[IP2,IP3,'63'],hl:['eth','ttl']},h:`<p>Same job in reverse: open the envelope, find the blue LAN directly on if_e1, TTL 64 → 63, new envelope from 26:6a to 3c:ab. tux{Y}3 prints <code>64 bytes from 172.16.{Y}1.1: icmp_seq=1 ttl=63</code>.</p><p><b>ttl=63 proves one router was crossed.</b> Pinging .{Y}0.254 or .{Y}1.253 gives ttl=64, because those addresses are tux{Y}4 itself and nothing is forwarded.</p>`},
+ {t:'10. Summary: what changes, what breaks',act:[],h:`<div class="two"><div class="card"><b>Changes at every router</b><br>Source and destination MAC (a new frame for each LAN), TTL −1, IP checksum.</div><div class="card"><b>Never changes end to end</b><br>Source IP 172.16.{Y}0.1, destination IP 172.16.{Y}1.1, and the ICMP data.</div></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Command</th><th>What breaks without it</th></tr></thead><tbody>
+ <tr><td data-l="Command"><code>ifconfig if_e2 172.16.{Y}1.253/24</code> + E2 cable in bridge{Y}1</td><td data-l="Without it">tux{Y}4 has no card in the orange LAN.</td></tr>
+ <tr><td data-l="Command">route on tux{Y}3 (via .{Y}0.254)</td><td data-l="Without it">tux{Y}3 never gives the packet to tux{Y}4 (step 2).</td></tr>
+ <tr><td data-l="Command"><code>ip_forward=1</code> on tux{Y}4</td><td data-l="Without it">tux{Y}4 receives the frame but drops the packet (step 5).</td></tr>
+ <tr><td data-l="Command"><code>iptables -P FORWARD ACCEPT</code>, <code>-F FORWARD</code></td><td data-l="Without it">A firewall rule could drop forwarded packets.</td></tr>
+ <tr><td data-l="Command">route on tux{Y}2 (via .{Y}1.253)</td><td data-l="Without it">The request arrives, the reply is lost (step 8).</td></tr>
+ <tr><td data-l="Command"><code>icmp_echo_ignore_broadcasts=0</code></td><td data-l="Without it">Nothing. Only broadcast pings are affected.</td></tr>
+ </tbody></table></div>
+ <p>In your captures, <b>exp3_tux4_if_e1</b> (blue side) shows steps 3, 4 and 9, and <b>exp3_tux4_if_e2</b> (orange side) shows steps 6, 7 and 8.</p>`}
+ ];
+ const ad=(x,c,a,b)=>`<text x="${x}" y="134" text-anchor="middle" class="mono" style="font-size:14px;fill:${c};font-weight:600">${a}</text><text x="${x}" y="152" text-anchor="middle" class="mono" style="fill:var(--mute);font-size:13px">${b}</text>`;
+ const seg=(a,b,y)=>[[a+12,y],[b-12,y]], P=(pts,l)=>({p:pts,l});
+ return {W:1000,H:162,
+  lans:[{x1:165,y1:80,x2:415,c:WB,label:'blue LAN · bridge{Y}0',lx:290,ly:102},{x1:585,y1:80,x2:835,c:WO,label:'orange LAN · bridge{Y}1',lx:710,ly:102}],
+  texts:`<circle cx="415" cy="80" r="7" fill="${WB}"/><circle cx="585" cy="80" r="7" fill="${WO}"/>`+ad(100,WB,'.{Y}0.1','3c:ab')+ad(455,WB,'.{Y}0.254','e1 26:6a')+ad(545,WO,'.{Y}1.253','e2 2d:ca')+ad(900,WO,'.{Y}1.1','3c:d1'),
+  nodes:[{x:100,y:80,w:130,n:'tux{Y}3',r:'PC'},{x:500,y:80,w:170,n:'tux{Y}4',r:'router'},{x:900,y:80,w:130,n:'tux{Y}2',r:'PC'}],
+  paths:{'b>':P(seg(165,415,36),[290,18]),'b<':P(seg(165,415,36).reverse(),[290,18]),'bd<':P(seg(165,415,124).reverse(),[290,146]),
+         'o>':P(seg(585,835,36),[710,18]),'o<':P(seg(585,835,36).reverse(),[710,18]),'od<':P(seg(585,835,124).reverse(),[710,146])},
+  steps:S.map(s=>({...s,arrows:[s.up&&[(s.up.seg?'o':'b')+(s.up.dir>0?'>':'<'),s.up.label,s.up.env],s.down&&[(s.down.seg?'o':'b')+'d<',s.down.label]].filter(Boolean)}))};
+}
+
+/* Exp 4a: ICMP redirect */
+function walk4r(){
+ const IP2='172.16.{Y}1.1 (tux{Y}2)', IP3='172.16.{Y}0.1 (tux{Y}3)';
+ const S=[
+ {t:'1. The set-up: a deliberately bad route',act:[0],h:`<p>Up to now tux{Y}2 reached the blue LAN through tux{Y}4. For this test we change tux{Y}2's route so it goes through <b>RC</b> instead:</p>${rt(['172.16.{Y}1.0/24','0.0.0.0 (direct)','if_e1',0],['172.16.{Y}0.0/24','172.16.{Y}1.254 (RC)','if_e1',1])}<p>This works, but it is a detour. RC isn't connected to the blue LAN. To reach it, RC must itself go through tux{Y}4, which is on the same orange LAN as tux{Y}2. We also turn redirects off on tux{Y}2 (<code>accept_redirects=0</code>), so at first tux{Y}2 will ignore RC's advice.</p>`},
+ {t:'2. tux{Y}2 sends the ping to RC',act:[0,1],arrows:[['q1','ping',1]],pkt:{eth:['tux{Y}2','RC ether2 (24:12)'],ip:[IP2,IP3,'64'],innerLab:'ICMP inside',inner:'Echo Request'},h:`<p>The envelope goes to RC's MAC, because RC is the gateway in tux{Y}2's table. The letter is still addressed to tux{Y}3.</p>`},
+ {t:'3. RC forwards it to tux{Y}4…',act:[1,2],arrows:[['r1','forward',1]],pkt:{eth:['RC ether2 (24:12)','tux{Y}4 e2 (10:6b)'],ip:[IP2,IP3,'63'],innerLab:'ICMP inside',inner:'Echo Request',hl:['eth','ttl']},h:`<p>RC checks its own table:</p>${rt(['172.16.{Y}1.0/24','0.0.0.0 (direct)','ether2',0],['172.16.{Y}0.0/24','172.16.{Y}1.253 (tux{Y}4)','ether2',1])}<p>The next hop is tux{Y}4, and the packet goes back out of <b>ether2, the same interface it came in on</b>. RC forwards it anyway (TTL 63). It has just noticed that it was useless in this path.</p>`},
+ {t:'4. …and sends tux{Y}2 an ICMP Redirect',act:[1,0],arrows:[['red','ICMP Redirect']],pkt:{eth:['RC ether2 (24:12)','tux{Y}2'],ip:['172.16.{Y}1.254 (RC)',IP2,''],innerLab:'ICMP inside',inner:'type 5 Redirect: “for 172.16.{Y}0.1, use gateway <b>172.16.{Y}1.253</b>”',hl:['inner']},h:`<p>A router sends a Redirect when <b>all three</b> are true:</p><ol><li>the packet leaves by the same interface it arrived on;</li><li>the better next hop (tux{Y}4) is on the sender's own LAN;</li><li>the sender could therefore have used that next hop directly.</li></ol><p>The Redirect is only advice. The ping itself was already forwarded in step 3. In our capture the first Redirect came after the 2nd request.</p>`},
+ {t:'5. The reply comes back a different way',act:[2,3,0],arrows:[['r2','ping'],['t3','reply'],['r4','reply (direct)',1]],pkt:{eth:['tux{Y}4 e2 (10:6b)','tux{Y}2'],ip:[IP3,IP2,'63'],innerLab:'ICMP inside',inner:'Echo Reply'},h:`<p>tux{Y}4 delivers the ping to tux{Y}3. tux{Y}3 replies through its gateway, tux{Y}4. tux{Y}4 is <b>directly connected</b> to the orange LAN, so it sends the reply straight to tux{Y}2, <b>not through RC</b>.</p><p>So the path is asymmetric: the request goes tux{Y}2 → RC → tux{Y}4 → tux{Y}3, and the reply goes tux{Y}3 → tux{Y}4 → tux{Y}2. In Wireshark on tux{Y}2, requests leave to RC's MAC (24:12) and replies arrive from tux{Y}4's MAC (10:6b).</p>`},
+ {t:'6. Redirects ignored: the detour stays',act:[0,1],arrows:[['q1','ping 2, 3, 4…',1],['r1','forward'],['red','Redirect (ignored)']],h:`<p>With <code>accept_redirects=0</code>, tux{Y}2 throws every Redirect away and keeps sending to RC. Steps 2–5 repeat for each ping. <code>traceroute -n 172.16.{Y}0.1</code> shows the detour:</p><pre>1  172.16.{Y}1.254   ← RC
+2  172.16.{Y}1.253   ← tux{Y}4
+3  172.16.{Y}0.1     ← tux{Y}3</pre><p>traceroute sends probes with TTL 1, 2, 3. Each router that drops a probe at TTL 0 answers “Time Exceeded”, which reveals it. With the route back via tux{Y}4, the list is only <code>172.16.{Y}1.253 → 172.16.{Y}0.1</code>.</p>`},
+ {t:'7. Redirects accepted: tux{Y}2 learns a shortcut',act:[0],arrows:[['red','ICMP Redirect',1]],h:`<p>Now we set <code>accept_redirects=1</code> (all and if_e1), flush the route cache, and ping again with the route via RC. The first pings still go to RC. When the Redirect arrives, tux{Y}2 <b>obeys</b> it and stores a cached route that overrides its table for this destination:</p><pre>$ ip route get 172.16.{Y}0.1
+172.16.{Y}0.1 via 172.16.{Y}1.253 dev if_e1 … redirected</pre><p>If the Redirect seems ignored, set <code>secure_redirects=0</code> too and flush again.</p>`},
+ {t:'8. From then on: straight to tux{Y}4',act:[0,2,3],arrows:[['q3','ping (direct)',1],['r2','ping'],['t3','reply'],['r4','']],pkt:{eth:['tux{Y}2','tux{Y}4 e2 (10:6b)'],ip:[IP2,IP3,'64'],innerLab:'ICMP inside',inner:'Echo Request',hl:['eth']},h:`<p>Compare with step 2. Only the <b>destination MAC</b> changed: it went from RC's (24:12) to tux{Y}4's (10:6b). That is how you see in Wireshark that the Redirect was obeyed. RC drops out of the path completely, and traceroute shows only <code>172.16.{Y}1.253 → 172.16.{Y}0.1</code>.</p>`},
+ {t:'9. Summary',act:[],h:`<div class="two"><div class="card"><b>Redirects off</b><br>Request: tux{Y}2 → RC → tux{Y}4 → tux{Y}3. Reply: tux{Y}3 → tux{Y}4 → tux{Y}2. RC keeps sending Redirects and they are ignored.</div><div class="card"><b>Redirects on</b><br>The first request goes through RC and triggers a Redirect. After that tux{Y}2 sends straight to tux{Y}4, using a cached route marked <i>redirected</i>.</div></div><p>Afterwards, restore the normal state: route via .{Y}1.253 and <code>accept_redirects=0</code>.</p>`}
+ ];
+ return {W:1000,H:340,
+  lans:[{x1:40,y1:160,x2:900,c:WO,label:'orange LAN · bridge{Y}1',lx:900,ly:150,a:'end'},
+        {x1:140,y1:89,y2:160,c:WO,w:2.5},{x1:620,y1:89,y2:160,c:WO,w:2.5},{x1:380,y1:160,y2:224,c:WO,w:2.5},
+        {x1:470,y1:262,x2:785,c:WB,label:'blue LAN · bridge{Y}0',lx:627,ly:325}],
+  nodes:[{x:140,y:60,w:150,n:'tux{Y}2',lines:[['.{Y}1.1',WO]]},{x:620,y:60,w:180,n:'RC',lines:[['ether2 .{Y}1.254',WO]]},
+         {x:380,y:262,w:180,n:'tux{Y}4',lines:[['e2 .{Y}1.253',WO],['e1 .{Y}0.254',WB]]},{x:860,y:262,w:150,n:'tux{Y}3',lines:[['.{Y}0.1',WB]]}],
+  paths:{q1:{p:[[160,118],[600,118]],l:[380,110]},red:{p:[[600,146],[160,146]],l:[380,140]},
+   r1:{p:[[640,92],[640,200],[400,200],[400,221]],l:[520,218]},
+   r2:{p:[[480,244],[775,244]],l:[627,236]},t3:{p:[[775,282],[480,282]],l:[627,302]},
+   r4:{p:[[360,221],[360,200],[160,200],[160,92]],l:[260,218],e:[160,128]},q3:{p:[[160,92],[160,200],[360,200],[360,221]],l:[260,218],e:[160,128]}},
+  steps:S};
+}
+
+/* shared chain topology for Exp 4 NAT and Exp 6 */
+function chain(extra){
+ const P=(pts,l,a)=>({p:pts,l,a});
+ const c={W:1060,H:extra?250:130,
+  lans:[{x1:145,y1:70,x2:250,c:WB,label:'blue LAN',lx:197,ly:100},{x1:410,y1:70,x2:550,c:WO,label:'orange LAN',lx:462,ly:100},{x1:730,y1:70,x2:875,c:WL,label:'lab network',lx:795,ly:100}],
+  nodes:[{x:80,y:70,w:130,n:'tux{Y}3',lines:[['.{Y}0.1',WB]]},{x:330,y:70,w:160,n:'tux{Y}4',lines:[['e1 .{Y}0.254',WB],['e2 .{Y}1.253',WO]]},
+         {x:640,y:70,w:180,n:'RC',lines:[['ether2 .{Y}1.254',WO],['ether1 172.16.1.{Y}1',WL]]},{x:960,y:70,w:170,n:'FTP server',lines:[['172.16.1.10',WL]]}],
+  paths:{'b>':P([[155,38],[240,38]],[197,24]),'b<':P([[240,38],[155,38]],[197,24]),'o>':P([[420,38],[540,38]],[480,24]),'o<':P([[540,38],[420,38]],[480,24]),
+         'l>':P([[740,38],[865,38]],[802,24]),'l<':P([[865,38],[740,38]],[802,24]),
+         'bb<':P([[240,128],[155,128]],[197,150]),'ob<':P([[540,128],[420,128]],[480,150]),'lb<':P([[865,128],[740,128]],[802,150]),
+         'bb>':P([[155,128],[240,128]],[197,150]),'ob>':P([[420,128],[540,128]],[480,150]),'lb>':P([[740,128],[865,128]],[802,150])}};
+ if(extra==='lab'){c.lans.push({x1:860,y1:70,y2:171,c:WL,w:2.5}); c.nodes.push({x:860,y:200,w:170,n:'lab router',lines:[['172.16.1.254',WL]]}); c.paths['s>r']=P([[930,101],[895,166]],[925,140],'start');}
+ if(extra==='tux2'){c.lans.push({x1:525,y1:70,y2:171,c:WO,w:2.5}); c.nodes.push({x:525,y:200,w:130,n:'tux{Y}2',lines:[['.{Y}1.1',WO]]});
+  c.paths['2>']=P([[565,170],[600,112]],[605,150],'start'); c.paths['2<']=P([[600,112],[565,170]],[605,150],'start');}
+ return c;
+}
+
+/* Exp 4b: NAT */
+function walk4n(){
+ const T3='172.16.{Y}0.1 (tux{Y}3)', SV='172.16.1.10 (server)', RCo='172.16.1.{Y}1 (RC)';
+ const S=[
+ {t:'1. The goal: ping the FTP server',act:[0,3],h:`<p>tux{Y}3 pings <code>172.16.1.10</code>. Careful with the digits: the third number is <b>1</b>, with no {Y}. That is the <b class="k-lab">lab network</b>, shared by every bench, where the FTP server lives. The path crosses two routers, tux{Y}4 and then RC, and each one needs a route:</p>${rt(['172.16.1.0/24 on tux{Y}3','172.16.{Y}0.254 (tux{Y}4)','if_e1',1],['172.16.1.0/24 on tux{Y}4','172.16.{Y}1.254 (RC)','if_e2',1],['172.16.1.0/24 on RC','direct','ether1',1])}`},
+ {t:'2. Through tux{Y}4 to RC',act:[0,1,2],arrows:[['b>','ping',1],['o>','ping',1]],pkt:{eth:['tux{Y}4 e2','RC ether2'],ip:[T3,SV,'63'],innerLab:'ICMP inside',inner:'Echo Request, id = X'},h:`<p>The first hop works exactly as in Exp 3: tux{Y}4 forwards and the TTL drops to 63. The packet then reaches RC with its <b>private</b> source address 172.16.{Y}0.1.</p>`},
+ {t:'3. RC rewrites the source address (NAT)',act:[2],pkt:{noeth:1,ip:[RCo,SV,'62'],innerLab:'ICMP inside',inner:'Echo Request, id = X',hl:['src','ttl']},h:`<p>Before sending out of ether1, the masquerade rule (<code>chain=srcnat action=masquerade out-interface=ether1</code>) replaces the source with <b>RC's own lab address</b>, 172.16.1.{Y}1. RC writes the change down in its connection-tracking table:</p><div class="rt"><div><span>Inside (private)</span><span>Outside (seen by the lab)</span><span>Key</span></div><div class="hit"><span>172.16.{Y}0.1</span><span>172.16.1.{Y}1</span><span>ICMP id X</span></div></div><p><b>Why:</b> 172.16.{Y}0.x is private bench space. Nobody on the lab network knows the way back to it, but everyone there can reach RC, because RC is on their LAN.</p>`},
+ {t:'4. The server answers RC',act:[2,3],arrows:[['l>','ping',1],['lb<','reply',1]],pkt:{eth:['server','RC ether1'],ip:[SV,RCo,'64'],innerLab:'ICMP inside',inner:'Echo Reply, id = X'},h:`<p>The server thinks the ping came from RC. 172.16.1.{Y}1 is on its own LAN, so it replies directly to RC.</p>`},
+ {t:'5. RC undoes the rewrite and sends it home',act:[2,1,0],arrows:[['ob<','reply',1],['bb<','reply',1]],pkt:{eth:['tux{Y}4 e1','tux{Y}3'],ip:[SV,T3,'62'],innerLab:'ICMP inside',inner:'Echo Reply, id = X',hl:['dst']},h:`<p>RC finds ICMP id X in its table and changes the <b>destination</b> back to 172.16.{Y}0.1. It follows its route <code>172.16.{Y}0.0/24 via 172.16.{Y}1.253</code> to tux{Y}4, which delivers the reply to tux{Y}3.</p><p>tux{Y}3 sees a normal reply from 172.16.1.10 with <b>TTL 62</b>: two routers. It never knows NAT happened.</p>`},
+ {t:'6. NAT off: the reply has nowhere to go',act:[3,4],arrows:[['l>','ping',1],['s>r','reply ✗']],pkt:{noeth:'on the lab LAN, from RC to the server',ip:[T3,SV,'62'],innerLab:'ICMP inside',inner:'Echo Request',hl:['src']},h:`<p>After <code>/ip firewall nat disable 0,1</code>, the request leaves RC with its private source <b>172.16.{Y}0.1</b> unchanged.</p><p>The server wants to reply to 172.16.{Y}0.1. That address isn't on its LAN, so it sends the reply to its default gateway, the <b>lab router 172.16.1.254</b>. The lab router has no route to 172.16.{Y}0.0/24 (only RC knows that bench), so the reply is lost.</p><p>Result: 100% loss, and the capture on tux{Y}3 shows only Echo Requests.</p>`},
+ {t:'7. Summary and the gotcha',act:[],h:`<div class="two"><div class="card"><b>NAT on</b><br>Outgoing: source → 172.16.1.{Y}1. Returning: destination → 172.16.{Y}0.1. The server only ever sees RC.</div><div class="card"><b>NAT off</b><br>The request arrives with a private source. The reply goes to the lab router, which doesn't know the bench, and is lost.</div></div><p><b>Gotcha:</b> after the reset RC already had the default NAT rule (defconf), and we added a second one. Both must be disabled (<code>disable 0,1</code>) to see the failure. Re-enable NAT afterwards (<code>enable 0</code>), because Exps 5 and 6 need it.</p>`}
+ ];
+ return {...chain('lab'),steps:S};
+}
+
+/* Exp 5: DNS */
+function walk5(){
+ const T3='10.227.20.{Y}3 (tux{Y}3 if_mng)', NS='10.227.20.3 (DNS)';
+ const S=[
+ {t:'1. ping needs an address, not a name',act:[0],h:`<p>We type <code>ping www.wikipedia.org</code>. IP only works with numbers, so first the name has to be turned into an address. The resolver inside libc reads <code>/etc/resolv.conf</code>:</p><pre>nameserver 10.227.20.3</pre><p>We wrote that line ourselves. It used to say <code>127.0.0.53</code>, the local systemd-resolved stub.</p>`},
+ {t:'2. Which way to the DNS server?',act:[0,1],h:`<p>The DNS server is <b>not</b> in the bench network. It sits on the <b>management network</b> 10.227.20.x, a third network every tux is plugged into through <b>if_mng</b>. tux{Y}3's table:</p>${rt(['10.227.20.0/24','0.0.0.0 (direct)','if_mng',1],['172.16.{Y}0.0/24','0.0.0.0 (direct)','if_e1',0],['172.16.1.0/24','172.16.{Y}0.254','if_e1',0],['0.0.0.0/0 (default)','10.227.20.254','if_mng',0])}<p>So DNS traffic never touches tux{Y}4 or RC, and <b>Wireshark must capture on if_mng</b>. On if_e1 you would see nothing.</p>`},
+ {t:'3. Two questions: A and AAAA',act:[0,1],arrows:[['q','query',1]],pkt:{eth:['tux{Y}3 if_mng','DNS server'],ip:[T3,NS],innerLab:'UDP → port 53, DNS query',inner:'ID <b>0xd39c</b> · “www.wikipedia.org, type <b>A</b>, class IN” · RD = 1 (please recurse)<br>ID <b>0x4881</b> · same name, type <b>AAAA</b>'},h:`<p>The resolver asks for the IPv4 address (A) and the IPv6 address (AAAA) at the same time. Each query gets a random <b>Transaction ID</b>. DNS uses UDP, so the ID is how replies are matched to questions.</p>`},
+ {t:'4. The answers',act:[1,0],arrows:[['r','response',1]],pkt:{eth:['DNS server','tux{Y}3 if_mng'],ip:[NS,T3],innerLab:'UDP from port 53, DNS response',inner:'ID <b>0xd39c</b> (same ID) · CNAME <b>dyna.wikimedia.org</b> (TTL 6613 s) · A <b>185.15.58.224</b> (TTL 180 s)<br>ID <b>0x4881</b> · CNAME … · AAAA 2a02:ec80:600:ed1a::1',hl:['inner']},h:`<p>The response repeats the question and adds answer records:</p><ul><li><b>CNAME</b>: www.wikipedia.org is an alias. The real (canonical) name is dyna.wikimedia.org.</li><li><b>A</b>: that name's IPv4 address.</li><li>Each record has a <b>TTL</b>: how many seconds it may be cached. Ask again within 180 s and no query is sent.</li></ul>`},
+ {t:'5. Now the ping itself',act:[0,2,3],arrows:[['p1','ping',1],['p2','']],pkt:{eth:['tux{Y}3 if_mng','mgmt router (.254)'],ip:['10.227.20.{Y}3',`185.15.58.224 (Wikipedia)`,'64'],innerLab:'ICMP inside',inner:'Echo Request'},h:`<p>185.15.58.224 matches only the <b>default route</b>, which points to 10.227.20.254 on if_mng. So this ping also leaves through the management network, not through RC.</p>`},
+ {t:'6. A reverse lookup (PTR)',act:[0,1],arrows:[['q','PTR query'],['r','PTR answer']],pkt:{eth:['tux{Y}3 if_mng','DNS server'],ip:[T3,NS],innerLab:'UDP → port 53, DNS query',inner:'<b>224.58.15.185.in-addr.arpa</b>, type PTR → answer: text-lb.drmrs.wikimedia.org'},h:`<p>To print a name next to each reply, ping asks the reverse question: which name has this address? The address is written <b>backwards</b> under <code>in-addr.arpa</code>, and the answer is a <b>PTR</b> record. With <code>ping -n</code> this query disappears.</p>`},
+ {t:'7. Summary and the gotcha',act:[],h:`<div class="two"><div class="card"><b>Names</b> are resolved over if_mng: UDP 53 to 10.227.20.3. The ID matches query and response. Records seen: A, AAAA, CNAME, PTR, each with a TTL.</div><div class="card"><b>Traffic</b> follows the routing table. ftp.netlab.fe.up.pt → 172.16.1.10 goes through tux{Y}4 and RC (lab route). Wikipedia goes through the management default route.</div></div><p><b>Gotcha:</b> the guide says to use <code>services.netlab.fe.up.pt</code>, but that name returns <b>NXDOMAIN</b> (RCODE 3, “no such name”). Use the IP 10.227.20.3, which is ns1.netlab.</p>`}
+ ];
+ return {W:1060,H:215,
+  lans:[{x1:40,y1:170,x2:800,c:WM,label:'management network 10.227.20.x (if_mng)',lx:50,ly:196,a:'start'},
+        {x1:130,y1:99,y2:170,c:WM,w:2.5},{x1:450,y1:108,y2:170,c:WM,w:2.5},{x1:740,y1:99,y2:170,c:WM,w:2.5},
+        {x1:825,y1:70,x2:875,c:WM,w:2.5,dash:'6 5',label:'Internet',lx:850,ly:130}],
+  nodes:[{x:130,y:70,w:200,n:'tux{Y}3',lines:[['if_mng 10.227.20.{Y}3',WM]]},{x:450,y:70,w:190,n:'DNS server',lines:[['10.227.20.3',WM],['ns1.netlab',null]]},
+         {x:740,y:70,w:170,n:'mgmt router',lines:[['10.227.20.254',WM]]},{x:960,y:70,w:170,n:'Wikipedia',lines:[['185.15.58.224',null]]}],
+  paths:{q:{p:[[238,52],[347,52]],l:[292,40]},r:{p:[[347,92],[238,92]],l:[292,118]},
+         p1:{p:[[150,101],[150,142],[720,142],[720,101]],l:[300,136]},p2:{p:[[830,52],[870,52]],l:[850,40]}},
+  steps:S};
+}
+
+/* Exp 6: one FTP download, then two */
+function walk6(){
+ const T3='172.16.{Y}0.1 (tux{Y}3)', SV='172.16.1.10 (server)';
+ const thr=`<svg viewBox="0 0 640 200" style="min-width:420px;max-width:640px" role="img" aria-label="Expected throughput of two downloads"><line x1="50" y1="160" x2="620" y2="160" stroke="var(--line)"/><line x1="50" y1="20" x2="50" y2="160" stroke="var(--line)"/>
+<text x="44" y="44" text-anchor="end" class="mono" style="font-size:12px;fill:var(--mute)">11</text><text x="44" y="102" text-anchor="end" class="mono" style="font-size:12px;fill:var(--mute)">5.5</text><text x="44" y="164" text-anchor="end" class="mono" style="font-size:12px;fill:var(--mute)">0</text><text x="56" y="16" style="font-size:12px;fill:var(--mute)">MB/s (expected)</text>
+<polyline points="50,160 60,40 200,40 210,98 400,98 410,40 540,40 550,160" fill="none" stroke="${WB}" stroke-width="3.5"/><polyline points="200,160 210,104 400,104 410,160" fill="none" stroke="${WO}" stroke-width="3.5"/>
+<text x="120" y="32" text-anchor="middle" style="font-size:13px;fill:${WB};font-weight:600">tux{Y}3 alone</text><text x="305" y="90" text-anchor="middle" style="font-size:13px;fill:${WB};font-weight:600">tux{Y}3</text><text x="305" y="124" text-anchor="middle" style="font-size:13px;fill:${WO};font-weight:600">tux{Y}2</text><text x="475" y="32" text-anchor="middle" style="font-size:13px;fill:${WB};font-weight:600">alone again</text>
+<text x="205" y="182" text-anchor="middle" style="font-size:12px;fill:var(--mute)">tux{Y}2 starts</text><text x="405" y="182" text-anchor="middle" style="font-size:12px;fill:var(--mute)">tux{Y}2 stops</text></svg>`;
+ const S=[
+ {t:'1. The goal',act:[0,3],h:`<p>On tux{Y}3: <code>download ftp://ftp.netlab.fe.up.pt/ubuntu-24.04.2-desktop-amd64.iso</code>. Your program parses the URL: no user is given, so it logs in as <b>anonymous</b>. The host is <b>ftp.netlab.fe.up.pt</b> and the path is the file name. <code>gethostbyname</code> asks DNS (Exp 5, over if_mng) and gets <b>172.16.1.10</b>. From here on every packet takes the bench path built in Exps 3–4: tux{Y}3 → tux{Y}4 → RC (NAT) → server.</p>`},
+ {t:'2. Control connection: the TCP handshake',act:[0,3],arrows:[['b>','SYN'],['o>','SYN'],['l>','SYN',1]],pkt:{noeth:'changes on every LAN (Exp 3)',ip:[T3,SV,'64'],innerLab:'TCP inside',inner:'port 4xxxx → <b>21</b> · flags <b>SYN</b> · seq = 0 · option MSS 1460'},h:`<p><code>connect()</code> to port <b>21</b> starts the three-way handshake: <b>SYN</b> → <b>SYN-ACK</b> → <b>ACK</b>. Each side picks its starting sequence number (Wireshark shows them as 0). The source port is a random high (ephemeral) port.</p><p>After RC, NAT rewrites the source to 172.16.1.{Y}1, and for TCP it tracks the <b>port</b> too. The server never sees 172.16.{Y}0.1.</p>`},
+ {t:'3. Login on the control connection',act:[0,3],arrows:[['l<','220, 331, 230, 200'],['b>','USER, PASS, TYPE I']],h:`<p>Text commands go one way and numbered replies come back, all on the same TCP connection:</p><pre>S: 220 Welcome            (may be multi-line: 220- … 220 )
+C: USER anonymous     S: 331 Please specify the password
+C: PASS anonymous     S: 230 Login successful
+C: TYPE I             S: 200 Switching to Binary mode</pre><p>The first digit of each reply is the class: 2 = done, 3 = need more, 4/5 = error. The password travels in <b>clear text</b>, and you can read it in Wireshark.</p>`},
+ {t:'4. PASV: the server picks a data port',act:[0,3],arrows:[['b>','PASV'],['l<','227 …']],pkt:{noeth:'(control connection, port 21)',ip:[SV,T3],innerLab:'TCP inside, FTP reply',inner:'227 Entering Passive Mode (172,16,1,10,<b>195</b>,<b>149</b>)',hl:['inner']},h:`<p>Files never travel on port 21. The server opens a second port and tells us where it is: four numbers for the IP, then <b>p1</b> and <b>p2</b>.</p><p>Data port = <b>p1 × 256 + p2</b> = 195 × 256 + 149 = <b>50069</b>. (These numbers are an example; the server picks new ones each time.)</p>`},
+ {t:'5. Data connection: a second handshake, then RETR',act:[0,3],arrows:[['b>','SYN'],['o>','SYN'],['l>','SYN → :50069',1]],pkt:{noeth:'changes on every LAN',ip:[T3,SV,'64'],innerLab:'TCP inside',inner:'port 4yyyy → <b>50069</b> · SYN',hl:['inner']},h:`<p>The program opens a <b>second TCP connection</b>, with a new SYN, SYN-ACK, ACK, to the data port. Then, on the control connection, it sends <code>RETR ubuntu-24.04.2-desktop-amd64.iso</code> and the server answers <code>150 Opening BINARY mode data connection</code>.</p><p>That makes <b>two TCP connections</b>: control on :21 and data on :50069.</p>`},
+ {t:'6. The file flows; ACKs come back',act:[3,0],arrows:[['l<','data',1],['o<','data'],['b<','data'],['bb>','ACK'],['ob>','ACK'],['lb>','ACK']],pkt:{noeth:'changes on every LAN',ip:[SV,T3,'62'],innerLab:'TCP inside',inner:'50069 → 4yyyy · seq = 1449 · len = <b>1448</b> · ACK flag<br>tux{Y}3 answers: ack = 2897 (“I have everything up to byte 2896”)'},h:`<p>Data segments carry up to <b>1448 bytes</b> (MSS 1460 minus 12 bytes of timestamp option). tux{Y}3's ACKs are <b>cumulative</b>, often one ACK per two segments.</p><ul><li><b>ARQ:</b> a lost segment is resent after a timeout, or sooner after 3 duplicate ACKs. Wireshark flags these with <code>tcp.analysis.flags</code>.</li><li><b>Congestion control:</b> the amount of data in flight starts small and doubles every RTT (slow start). It is halved when a loss happens.</li></ul>`},
+ {t:'7. Closing everything',act:[0,3],arrows:[['l<','FIN (data) · 226'],['b>','QUIT']],h:`<p>After the last byte the server <b>closes the data connection</b> (FIN). Your <code>recv()</code> returns 0, and that is how the program knows the file is complete. On the control connection: <code>226 Transfer complete</code>, then <code>QUIT</code> → <code>221 Goodbye</code>, and FINs in both directions.</p><p>Check it: <code>ls -l</code> shows 786432 bytes and <code>md5sum</code> gives 8870d2bb25d16ebdae9f7924aac8ea1c.</p>`},
+ {t:'8. Two downloads at once',act:[0,4,3],arrows:[['l<','data → both',1],['o<','data'],['b<','data'],['2<','data']],h:`<p>tux{Y}3 starts a long download. About 10 s later tux{Y}2 starts one too. Both flows cross <b>RC → lab network → server</b>, so they <b>share that bottleneck</b>. Congestion control makes each one back off when there is a loss, so they settle at roughly <b>half each</b>. When tux{Y}2 stops, tux{Y}3 climbs back to the full rate.</p>${thr}<p>See it in Wireshark with Statistics → I/O Graphs or TCP Stream Graphs → Throughput.</p>`},
+ {t:'9. Summary',act:[],h:`<div class="two"><div class="card"><b>Two TCP connections</b><br>Control: :21, text commands and replies. Data: port p1×256+p2, file bytes only. Each one has a handshake (SYN, SYN-ACK, ACK), a transfer and a close (FIN/ACK).</div><div class="card"><b>What to look at in Wireshark</b><br><code>ftp</code> for the dialogue; <code>tcp.stream eq 1</code> for the data; Seq/Ack growing by 1448; <code>tcp.analysis.flags</code> for losses; the throughput graph for slow start and the 50/50 share.</div></div><p><b>Exp 6 hasn't been run yet</b>, so the numbers here are expected values, not captured ones.</p>`}
+ ];
+ return {...chain('tux2'),steps:S};
+}
+
+/* ---------- build ---------- */
+walk($('#walk3'),walk3()); walk($('#walk4r'),walk4r()); walk($('#walk4n'),walk4n()); walk($('#walk5'),walk5()); walk($('#walk6'),walk6());
+codeBlocks();
+$$('.topo').forEach(topo); $$('.seq').forEach(seq); cwnd($('#cwnd'));
+$$('.quiz').forEach(q=>{quiz(q);});
+
+/* ---------- Y and port substitution over every text node ---------- */
+const DEF={y:'',p3:'18',p4:'24',p4b:'23',p2:'12',prc:'16'};
+let vals={...DEF}; try{Object.assign(vals,JSON.parse(localStorage.getItem('rclab2-bench')||'{}'))}catch(e){}
+const nodes=[]; const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.nodeName==='SCRIPT'?2:1});
+while(tw.nextNode()){const n=tw.currentNode; if(/\{(Y|P3|P4|P4b|P2|PRC)\}/.test(n.nodeValue)) nodes.push([n,n.nodeValue]);}
+function apply(){
+ const y=(vals.y||'').trim()||'Y', m={Y:y,P3:vals.p3||'N',P4:vals.p4||'N',P4b:vals.p4b||'N',P2:vals.p2||'N',PRC:vals.prc||'N'};
+ nodes.forEach(([n,o])=>{n.nodeValue=o.replace(/\{(Y|P3|P4b|P4|P2|PRC)\}/g,(_,k)=>m[k])});
+}
+Object.keys(DEF).forEach(k=>{const i=$('#'+k); i.value=vals[k]; i.addEventListener('input',()=>{vals[k]=i.value.replace(/\D/g,'').slice(0,2); i.value=vals[k]; try{localStorage.setItem('rclab2-bench',JSON.stringify(vals))}catch(e){} apply()})});
+apply();
+$$('.quiz').forEach(paint);
+
+/* ---------- active section in nav ---------- */
+const links=$$('#toc a'); const secs=links.map(a=>$(a.getAttribute('href')));
+const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id)); const on=$('#toc a.on'), bar=$('#toc'); if(on&&bar){const l=on.offsetLeft-bar.offsetLeft; if(l<bar.scrollLeft||l+on.offsetWidth>bar.scrollLeft+bar.clientWidth) bar.scrollLeft=l-16}}})},{rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s=>s&&io.observe(s));
+}
+</script>
+</body>
+</html>

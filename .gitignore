@@ -1,0 +1,3 @@
+# >100 MB (GitHub limit): versionadas como .pcapng.gz, que o Wireshark abre diretamente
+capturas/exp6_two_downloads.pcapng
+capturas/exp6_two_downloads_merged.pcapng
