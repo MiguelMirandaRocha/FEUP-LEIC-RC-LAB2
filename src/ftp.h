@@ -1,10 +1,12 @@
+/* ftp.h: TCP connections and the FTP control dialogue (commands and replies). */
 #ifndef FTP_H
 #define FTP_H
 
 #include <stddef.h>
 
-#define FTP_PORT 21
-#define REPLY_SIZE 4096
+#define FTP_PORT 21        /* FTP control port */
+#define REPLY_SIZE 4096    /* one reply (its last line) */
+#define CMD_SIZE 1100      /* one command line, "\r\n" included */
 
 /* Resolves host with gethostbyname() and opens a TCP connection.
  * Returns the socket descriptor, or -1 on error. */
