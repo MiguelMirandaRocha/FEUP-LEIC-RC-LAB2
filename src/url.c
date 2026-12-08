@@ -1,15 +1,18 @@
+/* url.c: splits an ftp:// URL into user, password, host, path and file name. */
 #include "url.h"
 
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
-/* Copies n chars of src into dst (size URL_FIELD), decoding %XX escapes. */
+/* Copies n chars of src into dst (size URL_FIELD), decoding %XX escapes.
+ * Returns 0, or -1 if an escape is malformed or the result does not fit. */
 static int decode(char *dst, const char *src, size_t n) {
     size_t j = 0;
     for (size_t i = 0; i < n; i++) {
         if (j + 1 >= URL_FIELD) return -1;
         if (src[i] == '%') {
+            /* "%XX" = the byte with hex value XX, e.g. "%20" = ' ' */
             if (i + 2 >= n) return -1;
             if (!isxdigit((unsigned char)src[i + 1]) || !isxdigit((unsigned char)src[i + 2]))
                 return -1;
@@ -26,6 +29,7 @@ static int decode(char *dst, const char *src, size_t n) {
     return 0;
 }
 
+/* Fills url from str. Returns 0, or -1 if the URL is malformed. */
 int parse_url(const char *str, url_t *url) {
     const char *prefix = "ftp://";
     memset(url, 0, sizeof(*url));
@@ -47,7 +51,7 @@ int parse_url(const char *str, url_t *url) {
         if (url->user[0] == '\0') return -1;
         host = at + 1;
     } else {
-        strcpy(url->user, "anonymous");
+        strcpy(url->user, "anonymous");               /* anonymous FTP by convention */
         strcpy(url->password, "anonymous");
     }
 
