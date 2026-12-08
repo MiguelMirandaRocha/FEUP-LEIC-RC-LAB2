@@ -63,7 +63,8 @@ int main(int argc, char *argv[]) {
         return fail("binary mode (TYPE I)", reply);
 
     /* 4. Passive mode: 227 gives the IP and port of the data connection.
-     *    We connect to it before RETR, because the file is sent on it. */
+     *    Connect before RETR: the server may wait for this connection
+     *    before it replies 150. */
     char ip[IP_SIZE];
     int port;
     if (ftp_command(ctrl, "PASV", reply, sizeof(reply)) != 227 ||
@@ -94,7 +95,7 @@ int main(int argc, char *argv[]) {
     close(data);
     data = -1;
 
-    /* 226 = transfer complete */
+    /* 226 (or 250) = transfer complete */
     code = ftp_read_reply(ctrl, reply, sizeof(reply));
     if (code != 226 && code != 250) return fail("transfer completion", reply);
     if (fclose(out) != 0) {   /* fclose writes the last buffered bytes, so it can fail */
