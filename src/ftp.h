@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 #define FTP_PORT 21        /* FTP control port */
-#define REPLY_SIZE 1024    /* one reply (its last line); lines are cut at 1024 anyway */
+#define REPLY_SIZE 1024    /* one reply (its last line) */
 #define CMD_SIZE 1100      /* one command line, "\r\n" included */
 
 /* Resolves host with gethostbyname() and opens a TCP connection.
