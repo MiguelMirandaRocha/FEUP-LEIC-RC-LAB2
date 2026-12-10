@@ -1,0 +1,451 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,backgrounds}
+\usepackage[compact]{titlesec}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink]{cleveref}
+\crefname{figure}{Fig.}{Figs.}\Crefname{figure}{Figure}{Figures}\crefname{table}{Table}{Tables}
+
+\titlespacing*{\section}{0pt}{1.0ex}{0.5ex}
+\titlespacing*{\subsection}{0pt}{0.8ex}{0.3ex}
+\setlength{\parskip}{0.25ex}
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,citecolor=blue!60!black}
+
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,
+  frame=none,aboveskip=2pt,belowskip=2pt,commentstyle=\color{gray},
+  morecomment=[l]{\#},breaklines=true}
+
+% Q&A paragraph: question in bold italics, answer follows
+\newcommand{\q}[1]{\par\noindent\textbf{\textit{#1}}\ }
+% reference to an annex figure, clickable
+\newcommand{\fa}[1]{Fig.~\ref{#1}}
+% capture file name: a link that downloads the capture (pinned commit)
+\newcommand{\caprepo}{https://github.com/MiguelMirandaRocha/FEUP-LEIC-RC-LAB2/raw/a0a7e5583dc72c1db4b2dbd3f2611bfe6d6670df/capturas}
+\newcommand{\logf}[1]{\href{\caprepo/#1}{\nolinkurl{#1}}}
+% \shot{file}{max height (fraction of \textheight)}{caption}{label}
+\newcommand{\shot}[5][\linewidth]{\begin{figure}[H]\centering
+  \includegraphics[width=#1,height=#3\textheight,keepaspectratio]{figs/#2}
+  \caption{#4}\label{#5}\end{figure}}
+\setlength{\emergencystretch}{3em}
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Lab 2 -- Computer Network Configuration and FTP Download Application}\\[0.6ex]
+{\large Guilherme Nunes (up202404656) \textperiodcentered{} Miguel Rocha (up202405484)}\\[0.3ex]
+Class 3LEIC09 \textperiodcentered{} Computer Networks (RCOM), L.EIC, FEUP, 2026/2027
+\end{center}
+
+\section*{Summary}
+We wrote \texttt{download}, a C client that fetches one file from an FTP server (RFC 959~\cite{rfc959}) given an \texttt{ftp://} URL (RFC 1738~\cite{rfc1738}), and built the guide's network on the lab bench step by step: one LAN, two LANs on one switch, a Linux router, a commercial router with NAT, DNS, and finally the download over that network. Wireshark captures support every answer. The main observations are: ARP resolves only the next hop and IP addresses stay end to end while MAC addresses change at each router; broadcasts stay inside their bridge; a router that forwards a packet back out of its arrival interface sends an ICMP Redirect; without NAT the FTP server's replies cannot return to the private bench networks. In Exp~6 the application opens two TCP connections and fills the 100\,Mbit/s path (94.1\,Mbit/s of TCP payload).
+
+\section{Introduction}
+The lab has two parts~\cite{guide}. Part~1 is the download application. Part~2 configures three Linux PCs (tux$Y$2, tux$Y$3, tux$Y$4), a MikroTik switch and a MikroTik router (RC) of bench $Y$ into the network of \cref{fig:net}, in six experiments. Each tux also has a management interface \texttt{if\_mng} on 10.227.20.0/24, with a default route via 10.227.20.254, which we never changed. The experiments ran on three benches, due to constraints in the lab usage, so the addresses in each section use that bench's number: Exp~1--3 on bench 7, Exp~4--5 on bench 12 and Exp~6 on bench 6. Annex~\ref{ann:cmds} lists the configuration commands, Annex~\ref{ann:logs} the captured logs and Annex~\ref{ann:figs} the screenshots (Fig.~C.$n$), all linked from the text.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=1.9cm,
+  host/.style={draw,rounded corners,fill=gray!10,minimum width=1.4cm,minimum height=0.6cm,align=center}]
+  \node[host] (t3) {tux$Y$3};
+  \node[host,right=of t3] (t4) {tux$Y$4\\(Linux router)};
+  \node[host,right=of t4] (t2) {tux$Y$2};
+  \node[host,right=of t2] (rc) {RC\\(NAT)};
+  \node[host,right=of rc] (ftp) {FTP server};
+  \draw[very thick,blue!60!black] (t3) -- node[below,align=center]{bridge$Y$0\\172.16.$Y$0.0/24} (t4);
+  \draw[very thick,orange!80!black] (t4) -- node[below,align=center]{bridge$Y$1\\172.16.$Y$1.0/24} (t2);
+  \draw[very thick,orange!80!black] (t2) -- node[below,align=center]{bridge$Y$1} (rc);
+  \draw[very thick,green!40!black] (rc) -- node[below,align=center]{lab network\\172.16.1.0/24} (ftp);
+  \node[above=0pt of t3.north east,anchor=south west]{.1};
+  \node[above=0pt of t4.north west,anchor=south east]{.254};
+  \node[above=0pt of t4.north east,anchor=south west]{.253};
+  \node[above=0pt of t2.north west,anchor=south east]{.1};
+  \node[above=0pt of rc.north west,anchor=south east]{.254};
+  \node[above=0pt of rc.north east,anchor=south west]{.$Y$1};
+  \node[above=0pt of ftp.north west,anchor=south east]{.10};
+\end{tikzpicture}
+\caption{Final network (Exp 4 to 6). tux$Y$4's E2 and RC's ether2 are in bridge$Y$1 with tux$Y$2; RC's ether1 is on the lab network. DNS server 10.227.20.3 is on the management network.}
+\label{fig:net}
+\end{figure}
+
+\section{Part 1 -- Download application}
+\textbf{Architecture.} The program is built with \texttt{make} and has three modules. \texttt{url.c} parses \texttt{ftp://[<user>:<password>@]<host>/<url-path>}, decodes \texttt{\%XX} escapes, uses \texttt{anonymous} when there is no user, and takes the last path component as the output file name. \texttt{ftp.c} resolves the host with \texttt{gethostbyname()} (DNS through \texttt{/etc/resolv.conf}) and opens a TCP socket (\texttt{socket}, \texttt{connect}); it reads replies line by line, following multi-line replies (\texttt{220-}\dots) until the line with the same code and a space, and parses the 227 reply \texttt{(h1,h2,h3,h4,p1,p2)} into the IP h1.h2.h3.h4 and port $p1\cdot256+p2$. \texttt{main.c} runs the single use case as phases: URL parsing; connection (expect 220); login (USER~$\rightarrow$~331, PASS~$\rightarrow$~230); binary mode (TYPE I~$\rightarrow$~200); passive mode (PASV~$\rightarrow$~227, then connect the data socket); retrieval (RETR~$\rightarrow$~1yz); transfer (\texttt{recv} until it returns 0, writing to the file); completion (226 or 250); QUIT~$\rightarrow$~221. If a phase fails, the program prints \texttt{Error: <phase> failed} with the server's reply, closes both sockets and deletes the partial file. Passive mode is used because the client opens both connections. The data connection is opened before RETR, as some servers wait for it before answering 150. FTP has no end-of-file marker in stream mode: the server closing the data connection is what tells the client the file is complete, and 226 confirms it.
+
+\textbf{Successful download.} On tux63 (Exp~6) the program downloaded a 786\,432-byte file from \texttt{ftp.netlab.fe.up.pt} with an anonymous login; its MD5 matched the server's file (\fa{fig:e6term}). \Cref{fig:ftp} shows the FTP dialogue captured on tux63 (\logf{exp6_download.pcapng}). The program masks the password in its own log, but Wireshark shows \texttt{PASS anonymous} in clear text, since FTP has no encryption.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,trim=0 597 150 62,clip]{figs/e6_ftp_control_ws.png}
+\caption{FTP control connection of a successful download, filter \texttt{ftp} (\texttt{exp6\_download.pcapng}, tux63.\texttt{if\_e1}). 172.16.60.1 is tux63, 172.16.1.10 the server.}
+\label{fig:ftp}
+\end{figure}
+
+\section{Part 2 -- Network configuration and analysis}
+
+\subsection{Experiment 1 -- Configure an IP network (bench 7)}
+\label{sec:e1}
+\textbf{Architecture and objectives.} tux73 \texttt{if\_e1} = 172.16.70.1 (MAC ec:75:0c:c2:3c:ab) and tux74 \texttt{if\_e1} = 172.16.70.254 (ec:75:0c:c2:26:6a), both on the switch's default bridge. Goal: configure one IP network and study the ARP and ICMP packets of a ping. \textbf{Commands:} \texttt{ifconfig \texttt{if\_e1} 172.16.70.1/24} (tux73), \texttt{ifconfig \texttt{if\_e1} 172.16.70.254/24} (tux74), \texttt{arp -d 172.16.70.254}, then \texttt{ping 172.16.70.254} while capturing on tux73 (Annex~\ref{ann:a1}). \textbf{Logs:} \logf{exp1_ping.pcapng} (\cref{fig:e1ws}, \fa{fig:e1detail}); tables in \fa{fig:e1tables}.
+
+\q{What are the ARP packets and what are they used for?} ARP (EtherType 0x0806) maps an IP address to the MAC address of a host on the same LAN, which IP needs to build the Ethernet frame. With an empty cache, tux73 broadcasts ``Who has 172.16.70.254? Tell 172.16.70.1'' and tux74 answers in unicast; the first Echo Request leaves right after. The answer is cached (\texttt{arp -a}), so the following pings need no ARP.
+\q{What are the MAC and IP addresses of ARP packets and why?} In an ARP request, the Ethernet source is the asker's MAC and the destination is the broadcast address ff:ff:ff:ff:ff:ff, since the asker does not yet know whom to send it to; inside the ARP message, the sender MAC and IP are the asker's, the target IP is the address being resolved, and the target MAC is 00:00:00:00:00:00, the unknown value. In the reply, the owner of the target IP sends its own MAC and IP as sender, in unicast to the asker, whose addresses it learned from the request. In our capture: tux73 (ec:75:0c:c2:3c:ab, 172.16.70.1) asks for 172.16.70.254, and tux74 answers with ec:75:0c:c2:26:6a.
+\q{What packets does the ping command generate?} ICMP (IP protocol 1) Echo Request (type 8) and Echo Reply (type 0), one pair per second, with the same identifier (0xb6f7) and an increasing sequence number, which ping uses to match replies and compute the round-trip time.
+\q{What are the MAC and IP addresses of the ping packets?} In the Echo Request, the source MAC and IP are those of the host that pings and the destination MAC and IP are those of the pinged host; the Echo Reply swaps them. The destination MAC is the final host's because both hosts are on the same network (with a router in between it would be the router's, Exp~3). In our capture, the request has source 172.16.70.1 / ec:75:0c:c2:3c:ab (tux73) and destination 172.16.70.254 / ec:75:0c:c2:26:6a (tux74), and the reply the opposite, both with TTL 64.
+\q{How to determine if a receiving Ethernet frame is ARP, IP, ICMP?} By the EtherType of the Ethernet header: 0x0806 is ARP, 0x0800 IPv4. For IPv4, the Protocol field of the IP header: 1 is ICMP (6 TCP, 17 UDP). Wireshark shows this nesting in the frame detail (\fa{fig:e1detail}).
+\q{How to determine the length of a receiving frame?} Wireshark shows it (``98 bytes on wire''). From the headers: IP Total Length 84 (20 IP + 8 ICMP + 56 data) plus the 14-byte Ethernet header gives 98. ARP frames sent by tux73 have 42 bytes (14 + 28), but those received have 60, padded by the sender to the Ethernet minimum.
+\q{What is the loopback interface and why is it important?} \texttt{lo} (127.0.0.1/8) is a virtual interface that returns packets to the same host without using a network card. Local processes communicate through it with the normal socket API (e.g. a local server), and the TCP/IP stack can be tested without a cable or a working network.
+
+\shot{e1_ping_ws}{0.22}{\texttt{exp1\_ping.pcapng} (tux73.\texttt{if\_e1}), filter \texttt{arp || icmp}: ARP request in broadcast and reply, then Echo Request/Reply pairs.}{fig:e1ws}
+\subsection{Experiment 2 -- Two bridges in a switch (bench 7)}
+\label{sec:e2}
+\textbf{Architecture and objectives.} tux72 \texttt{if\_e1} = 172.16.71.1 (ec:75:0c:c2:3c:d1). bridge70 holds tux73 and tux74; bridge71 holds tux72. Goal: split the switch into two LANs and count the broadcast domains. \textbf{Commands} in Annex~\ref{ann:a2}. \textbf{Logs:} \logf{exp2_ping.pcapng} and \texttt{exp2\_bcast\_tux$X$\_tux$Z$.pcapng}, broadcast from tux$X$ captured on tux$Z$ (\fa{fig:e2ping}--\ref{fig:e2b2}).
+
+\q{How to configure bridge70?} On the switch console: \texttt{/interface bridge add name=bridge70}; remove the ports of tux73 and tux74 from the default bridge (\texttt{/interface bridge port remove [find interface=etherN]}) and add them to bridge70 (\texttt{/interface bridge port add bridge=bridge70 interface=etherN}); check with \texttt{/interface bridge port print brief} (\fa{fig:e2ports}). A port belongs to one bridge at a time, and each bridge behaves as a separate switch: it learns MAC addresses from the frames it receives and floods broadcasts and unknown destinations only to its own ports.
+\q{How many broadcast domains are there? How can you conclude it from the logs?} Two, one per bridge (\cref{tab:e2}). tux73's \texttt{ping -b 172.16.70.255} appears in the captures of tux73 and tux74 (7 requests to ff:ff:ff:ff:ff:ff, 7 replies from tux74) and not in tux72's (0 ICMP packets in the same period). tux72's \texttt{ping -b 172.16.71.255} appears only in tux72's capture, without replies, since it is alone in bridge71; neither tux73 nor tux74 received it. The two LANs are also unreachable from each other: tux73 cannot ping 172.16.71.1 (100\,\% loss) and does not even send an ARP request for it on \texttt{if\_e1}, because with no route to 172.16.71.0/24 the packets leave through \texttt{if\_mng} by the default route (\texttt{ip route get}, \fa{fig:e2pings}). Joining them needs a router (Exp~3).
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Broadcast ping from & ICMP packets on tux73.\texttt{if\_e1} & on tux74.\texttt{if\_e1} & on tux72.\texttt{if\_e1}\\ \midrule
+tux73, \texttt{ping -b 172.16.70.255} (bridge70) & 14 (7 requests + 7 replies) & 14 (7 + 7) & 0\\
+tux72, \texttt{ping -b 172.16.71.255} (bridge71) & 0 & 0 & 10 (requests, no reply)\\ \bottomrule
+\end{tabular}
+\caption{ICMP packets in the six broadcast captures (\texttt{exp2\_bcast\_tux$X$\_tux$Z$.pcapng}, \fa{fig:e2b3}, \fa{fig:e2b2}).}
+\label{tab:e2}
+\end{table}
+
+\subsection{Experiment 3 -- Configure a router in Linux (bench 7)}
+\label{sec:e3}
+\textbf{Architecture and objectives.} tux74 becomes a router: \texttt{if\_e1} = 172.16.70.254 (ec:75:0c:c2:26:6a) in bridge70 and \texttt{if\_e2} = 172.16.71.253 (ec:75:0c:c2:2d:ca) in bridge71. Goal: route between the two LANs and follow a packet across the router. \textbf{Commands:} on tux74 \texttt{sysctl net.ipv4.ip\_forward=1}, \texttt{sysctl net.ipv4.icmp\_echo\_ignore\_broadcasts=0}, \texttt{iptables -P FORWARD ACCEPT}, \texttt{iptables -F FORWARD}; \texttt{route add -net 172.16.71.0/24 gw 172.16.70.254} on tux73 and \texttt{route add -net 172.16.70.0/24 gw 172.16.71.253} on tux72 (Annex~\ref{ann:a3}, \fa{fig:e3cfg}). \textbf{Logs:} \logf{exp3_steps567.pcapng}, \logf{exp3_tux4_if_e1.pcapng}, \logf{exp3_tux4_if_e2.pcapng} (\fa{fig:e3s567}, \fa{fig:e3e1e2}).
+
+\q{What routes are there in the tuxes? What are their meaning?} Besides the management routes (default via 10.227.20.254 on \texttt{if\_mng}): tux73 has 172.16.70.0/24 directly connected and 172.16.71.0/24 via 172.16.70.254; tux72 has 172.16.71.0/24 direct and 172.16.70.0/24 via 172.16.71.253; tux74 has both networks directly connected and needs no other route (\fa{fig:e3routes}). A direct route (gateway 0.0.0.0) means ``deliver on this interface, ARP for the destination itself''; a gateway route means ``send to this next hop, ARP for the gateway''. The default route catches everything else.
+\q{What information does an entry of the forwarding table contain?} Destination and Genmask (the destination network), Gateway (next hop; 0.0.0.0 for direct delivery), Flags (U up, G uses a gateway, H host route), Metric (cost, to choose between routes), Ref/Use and Iface (outgoing interface), as in the tables of \fa{fig:e3routes}.
+\q{What ARP messages, and associated MAC addresses, are observed and why?} After clearing the caches, each LAN resolves only its next hop; ARP does not cross the router (\cref{tab:e3}). On \texttt{if\_e1}, tux73 (3c:ab) asks in broadcast for 172.16.70.254, its gateway, not for tux72, and tux74 (26:6a) answers; on \texttt{if\_e2}, tux74 (2d:ca) asks for 172.16.71.1 and tux72 (3c:d1) answers. The later unicast requests in each direction (tux74 for 172.16.70.1, tux72 for 172.16.71.253) refresh cache entries. Afterwards tux73 and tux72 only have tux74's MACs in their caches (\fa{fig:e3arp}).
+\q{What ICMP packets are observed and why?} Only Echo Request and Reply, on both interfaces of tux74, since it forwards them. No Redirect or Unreachable, because the routes are correct. From tux73, the replies of 172.16.70.254 and 172.16.71.253 have TTL 64 (tux74 itself answers, even for its other interface, without forwarding) and those of 172.16.71.1 TTL 63 (one router crossed).
+\q{What are the IP and MAC addresses associated to ICMP packets and why?} IP addresses stay end to end (172.16.70.1~$\leftrightarrow$~172.16.71.1), since they identify the hosts; MAC addresses change at each hop, because they only identify the two ends of one LAN: the router removes the Ethernet header, decrements the TTL, recomputes the IP checksum and builds a new header for the next LAN (\cref{tab:e3}).
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Captured on & Ethernet source $\rightarrow$ destination & IP source $\rightarrow$ destination & TTL\\ \midrule
+tux74.\texttt{if\_e1}, request & ec:75:0c:c2:3c:ab (tux73) $\rightarrow$ ec:75:0c:c2:26:6a (tux74 e1) & 172.16.70.1 $\rightarrow$ 172.16.71.1 & 64\\
+tux74.\texttt{if\_e2}, request & ec:75:0c:c2:2d:ca (tux74 e2) $\rightarrow$ ec:75:0c:c2:3c:d1 (tux72) & 172.16.70.1 $\rightarrow$ 172.16.71.1 & 63\\
+tux74.\texttt{if\_e2}, reply & ec:75:0c:c2:3c:d1 $\rightarrow$ ec:75:0c:c2:2d:ca & 172.16.71.1 $\rightarrow$ 172.16.70.1 & 64\\
+tux74.\texttt{if\_e1}, reply & ec:75:0c:c2:26:6a $\rightarrow$ ec:75:0c:c2:3c:ab & 172.16.71.1 $\rightarrow$ 172.16.70.1 & 63\\ \bottomrule
+\end{tabular}
+\caption{One ping tux73~$\rightarrow$~tux72 seen on both interfaces of tux74 (\fa{fig:e3e1e2}).}
+\label{tab:e3}
+\end{table}
+
+\subsection{Experiment 4 -- Commercial router and NAT (bench 12)}
+\label{sec:e4}
+\textbf{Architecture and objectives.} RC ether2 = 172.16.121.254 (74:4d:28:eb:24:12) in bridge121, ether1 = 172.16.1.121 on the lab network. tux123 = 172.16.120.1; tux124 = 172.16.120.254 / 172.16.121.253 (\texttt{if\_e2} MAC ec:75:0c:c2:10:6b); tux122 = 172.16.121.1 (ec:75:0c:c2:31:73). Goal: static routes in a commercial router, ICMP Redirect and NAT. \textbf{Commands} in Annex~\ref{ann:a4}. \textbf{Logs:} \logf{exp4_ping_all.pcapng}, \logf{exp4_via_rc.pcapng}, \logf{exp4_redirect.pcapng}, \logf{exp4_nat_off.pcapng} (\fa{fig:e4rc}--\ref{fig:e4natws}). tux123 reached all five interfaces of the other machines: tux124's two (172.16.120.254 and 172.16.121.253, replies with TTL 64), tux122's (172.16.121.1) and RC's two (172.16.121.254 and 172.16.1.121), the last three with TTL 63 (\fa{fig:e4all}).
+
+\q{How to configure a static route in a commercial router?} In the RouterOS console, with destination and next hop: \texttt{/ip route add dst-address=172.16.120.0/24 gateway=172.16.121.253}, plus the default route \texttt{/ip route add dst-address=0.0.0.0/0 gateway=172.16.1.254}. \texttt{/ip route print} lists them with flags A S (active, static), next to the connected routes (ADC) of its two interfaces (\fa{fig:e4rc}). Without the first route, RC would send the replies for tux123 to the lab router.
+\q{What are the paths followed by the packets, with and without ICMP redirect enabled, in the experiments carried out and why?} \Cref{tab:e4} summarizes them. With redirects disabled on tux122 and its route to 172.16.120.0/24 via RC, the Echo Request goes tux122~$\rightarrow$~RC (destination MAC 74:4d:28:eb:24:12)~$\rightarrow$~tux124~$\rightarrow$~tux123, but the Reply returns tux123~$\rightarrow$~tux124~$\rightarrow$~tux122 directly (source MAC ec:75:0c:c2:10:6b), since tux124 has a direct route to 172.16.121.0/24. RC forwards each request out of the interface it came in on, to a next hop on the sender's own network, so from request 2 on it also sends tux122 an ICMP Redirect (type 5, gateway 172.16.121.253), which tux122 ignores (\fa{fig:e4viarcws}). \texttt{traceroute} confirms the path (\fa{fig:e4viarc}): it sends UDP probes (ports from 33434) with TTL 1, 2, 3, three per hop; RC (172.16.121.254) and then tux124 (172.16.121.253) answer ICMP Time Exceeded (type 11), and tux123 answers Port Unreachable (type 3, code 3). With the route back via tux124, \texttt{traceroute} shows only 172.16.121.253 and 172.16.120.1. With redirects accepted and the route via RC, requests 1 and 2 go to RC; the Redirect after request 2 is accepted and from request 3 on the requests go directly to tux124's MAC (\cref{fig:e4redirws}). \texttt{ip route get 172.16.120.1} then shows a cached route via 172.16.121.253 marked \texttt{redirected} (\fa{fig:e4redirterm}); the configured route is unchanged, and the cache entry expires.
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X l@{}}
+\toprule
+tux122's route via & Echo Request path & Echo Reply path & \texttt{traceroute} hops\\ \midrule
+RC, redirects ignored & tux122 $\rightarrow$ RC $\rightarrow$ tux124 $\rightarrow$ tux123 & tux123 $\rightarrow$ tux124 $\rightarrow$ tux122 & .121.254, .121.253, .120.1\\
+tux124 & tux122 $\rightarrow$ tux124 $\rightarrow$ tux123 & tux123 $\rightarrow$ tux124 $\rightarrow$ tux122 & .121.253, .120.1\\
+RC, redirects accepted & requests 1--2 via RC, then via tux124 & tux123 $\rightarrow$ tux124 $\rightarrow$ tux122 & (cached route via .121.253)\\ \bottomrule
+\end{tabularx}
+\caption{Paths on bench 12 in step 4 of Exp 4 (\texttt{exp4\_via\_rc.pcapng}, \texttt{exp4\_redirect.pcapng}).}
+\label{tab:e4}
+\end{table}
+\q{How to configure NAT in a commercial router?} NAT is configured on the router that joins the private networks to the outside one, by marking which interface faces outside and adding a source NAT rule for the traffic that leaves through it: its source address is rewritten to the router's address on that interface (masquerade) or to a configured public address (\texttt{src-nat}). On RC (RouterOS) this is one rule, \texttt{/ip firewall nat add chain=srcnat action=masquerade out-interface=ether1} (\fa{fig:e4rc}, \fa{fig:e4natoff}).
+\q{What does NAT do?} Source NAT: RC replaces the private source address of the packets leaving through ether1 (172.16.120.0/24, 172.16.121.0/24) with its own address 172.16.1.121, records the mapping in its connection table (by port, or by the ICMP identifier) and reverses it in the replies, rewriting their destination back to the bench host. The bench networks thus share one lab-network address that the rest of the network can reach, and hosts outside cannot start connections to them. With NAT on, the ping to 172.16.1.10 works with TTL 62 (two routers: tux124 and RC).
+\q{What happens when tux123 pings the FTP server with NAT disabled? Why?} No reply (100\,\% loss); the capture has only the 3 Echo Requests (\fa{fig:e4natws}). The request is routed normally and reaches the server with source 172.16.120.1, but the server sends the reply to its default gateway 172.16.1.254, which has no route to the private network 172.16.120.0/24, so the reply is lost.
+
+\shot{e4_redirect_ws}{0.3}{\texttt{exp4\_redirect.pcapng} (tux122.\texttt{if\_e1}), redirects accepted: Redirect after request 2, requests 3 to 5 sent directly to tux124.}{fig:e4redirws}
+\subsection{Experiment 5 -- DNS (bench 12)}
+\label{sec:e5}
+\textbf{Architecture and objectives.} The DNS server 10.227.20.3 is on the management network, so queries leave through \texttt{if\_mng} and do not cross tux124 or RC. Goal: use names instead of addresses and study the DNS messages. The name given in the guide, \texttt{services.netlab.fe.up.pt}, returned NXDOMAIN from the server itself (its reverse name is \texttt{ns1.netlab.fe.up.pt}), so we configured the server by IP (\fa{fig:e5nx}). \textbf{Logs:} \logf{exp5_dns.pcapng} on tux123.\texttt{if\_mng} (\cref{fig:e5ws}, \fa{fig:e5detail}).
+
+\q{How to configure the DNS service in a host?} By writing the server in \texttt{/etc/resolv.conf}: \texttt{echo "nameserver 10.227.20.3" | sudo tee /etc/resolv.conf}, on tux122, tux123 and tux124. The resolver of the C library (used by \texttt{ping} and by \texttt{gethostbyname} in our program) reads this file. On the tuxes it was managed by \texttt{systemd-resolved} and pointed to the local stub 127.0.0.53; we replaced it (\fa{fig:e5resolv}). \texttt{ftp.netlab.fe.up.pt} then resolved to 172.16.1.10 on the three tuxes, and \texttt{ping ftp.netlab.fe.up.pt} worked (\fa{fig:e5nx}).
+\q{What packets are exchanged by DNS and what information is transported?} A query from the client and a response from the server, over UDP to port 53 of the name server. Resolving \texttt{www.wikipedia.org} produced an IPv4 (A) and an IPv6 (AAAA) query, each answered by one response (\fa{fig:e5ws}, \fa{fig:e5detail}). The header carries the Transaction ID, which the response repeats so the client can match it, flags (query/response, recursion desired/available, error code) and the number of records in each section. The question holds the name, type and class (IN); the response repeats it and adds the answer records, each with its TTL (the time it may be cached), here a CNAME (alias) followed by the A or AAAA address. ping then sent a PTR query (reverse lookup of the address) to print the host name.
+
+\shot{e5_dns_ws}{0.3}{\texttt{exp5\_dns.pcapng} (tux123.\texttt{if\_mng}): A and AAAA queries and responses, PTR query and ICMP to 185.15.58.224.}{fig:e5ws}
+\subsection{Experiment 6 -- TCP connections (bench 6)}
+\label{sec:e6}
+\textbf{Architecture and objectives.} The network of \cref{fig:net} on bench 6 (tux63 = 172.16.60.1, tux62 = 172.16.61.1), with DNS and NAT as in Exp~5. Goal: run the download application and study TCP: phases, ARQ, congestion control, and two flows sharing a path. \textbf{Commands:} we extracted the source code on tux63 and tux62, ran \texttt{make clean} and \texttt{make}, and ran \texttt{download} with the URL of a 786\,KB file on tux63, checking the result with \texttt{md5sum}. Then tux63 downloaded a 6.5\,GB file, and about 12\,s later tux62 downloaded the same file, which we stopped with Ctrl+C after 60\,s (\fa{fig:e6twoterm}; Annex~\ref{ann:a6}). \textbf{Logs:} \logf{exp6_download.pcapng}; \logf{exp6_two_downloads.pcapng.gz} (tux63) and \logf{exp6_two_downloads_tux2.pcapng} (tux62), snap length 96 bytes (\cref{fig:e6conn}, \cref{fig:e6two}, \fa{fig:e6term}--\ref{fig:e6twoterm}). Packets from the server reach tux63 with TTL 62 (they crossed RC and tux64) and tux62 with TTL 63 (only RC).
+
+\q{How many TCP connections are opened by your FTP application?} Two (\fa{fig:e6conn}): the control connection 172.16.60.1:53746~$\rightarrow$~172.16.1.10:21, open for the whole session, and the data connection 53812~$\rightarrow$~42567, the port given by the 227 reply, open only during the transfer. Both are started by the client (passive mode).
+\q{In what connection is transported the FTP control information?} In the control connection (server port 21), as text lines ending in CRLF: commands from the client and three-digit replies from the server (\cref{fig:ftp}). The data connection carries only the file's bytes, with no framing; its end marks the end of the file.
+\q{What are the phases of a TCP connection?} Establishment by the three-way handshake (SYN, SYN-ACK, ACK; frames 2--3 for control, 16--17 for data), in which each side chooses its initial sequence number and announces its options: MSS 1460, SACK permitted, timestamps and window scale. Then data transfer, and termination with a FIN from each side, each acknowledged. The server closes the data connection with FIN on its last segment (frame 864), and tux63 answers with its own FIN (866); after QUIT/221 the server closes the control connection (872, 873).
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,trim=0 483 150 62,clip]{figs/e6_tcp_connections_ws.png}
+\caption{Establishment and termination of the two TCP connections, filter \texttt{tcp.flags.syn==1 || tcp.flags.fin==1 || ftp} (\texttt{exp6\_download.pcapng}).}
+\label{fig:e6conn}
+\end{figure}
+\q{How does the ARQ TCP mechanism work? What are the relevant TCP fields? What relevant information can be observed in the logs?} TCP~\cite{rfc793} uses a sliding window with cumulative acknowledgements: the Acknowledgment Number is the next byte expected and acknowledges everything before it; the sender may have up to a window of unacknowledged bytes in flight. A segment is retransmitted when its timer (RTO, computed from the measured RTT) expires, or after three duplicate ACKs (fast retransmit); SACK blocks tell the sender which later bytes already arrived. Relevant fields: Sequence Number, Acknowledgment Number, Window (with the scale option), the flags and the SACK option. In \fa{fig:e6arq}, the server's Seq grows by 1448 bytes per segment (MSS 1460 minus 12 bytes of timestamp option) and tux63 sends one ACK per one or two segments (delayed ACK): 543 data segments and about 300 ACKs. The Window tux63 advertises grows from 64\,240 to 86\,016 bytes during the transfer. The single download had no loss: Wireshark flags no retransmission or duplicate ACK. In the long download, losses appear as bursts of duplicate ACKs carrying SACK blocks (3192 duplicate ACKs, up to 332 in a row), each followed by a fast retransmission; 48 of the 49 retransmissions in tux63's capture were fast retransmissions.
+\q{How does the TCP congestion control mechanism work? What are the relevant fields? How did the throughput of the data connection evolve along the time? Is it according to the TCP congestion control mechanism?} The sender keeps a congestion window (cwnd) and has at most min(cwnd, receiver Window) bytes unacknowledged. Slow start doubles cwnd every RTT up to the threshold ssthresh; congestion avoidance then adds about one MSS per RTT; a loss detected by duplicate ACKs halves cwnd (multiplicative decrease), and a timeout restarts slow start (Linux uses CUBIC, with the same shape). cwnd is not a header field: it shows in the Seq/Ack progression and bytes in flight, limited by the Window field (and the ECN flags if used). The 786\,KB file took 68.8\,ms at 91\,Mbit/s and the throughput was flat (\fa{fig:e6stevens}, \fa{fig:e6tput}): with an RTT of about 0.6\,ms, the initial window of 10 MSS already exceeds the path capacity, so slow start ends within the first milliseconds. In the long download (\cref{fig:e6two}), the flow reached 94.1\,Mbit/s of TCP payload, the rate of a 100\,Mbit/s Ethernet link with full frames ($1448/1538\cdot100$), after a burst of 21 retransmissions around 1.3\,s, the end of slow start, when cwnd overshot the capacity. While shared, its throughput falls after each loss and rises again slowly: the sawtooth expected from congestion control.
+\q{Is the throughput of a TCP data connection disturbed by the appearance of a second TCP connection? How?} Yes. Both flows share the path from the server through RC. When tux62 started (12.8\,s), tux63's flow had 6 retransmissions at 13.0\,s and its throughput fell from 94.1 to 72.5\,Mbit/s on average, while tux62's averaged 21.7\,Mbit/s; the sum stayed at 94.2\,Mbit/s (\cref{fig:e6two}). The split was not even within 60\,s, but tux62's share grew towards 38\,Mbit/s as the flows exchanged bandwidth after losses; AIMD makes flows converge to a fair share only over many loss cycles. When tux62 stopped (72.7\,s), tux63 returned to 94.1\,Mbit/s within about a second.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/exp6_io_graph}
+\caption{Throughput of the two data connections on the same clock: Wireshark I/O Graph (1\,s intervals, frame bits) of the two captures merged, \mbox{\logf{exp6_two_downloads_merged.pcapng.gz}}. tux63 alone fills the link; from 12.8\,s to 72.7\,s tux62's flow takes part of it, and the total stays at the link rate (about 98\,Mbit/s of frames, 94\,Mbit/s of TCP payload).}\label{fig:e6two}
+\end{figure}
+\section{Conclusions}
+The experiments showed each layer doing its own job: switches and bridges deliver frames inside a broadcast domain, ARP resolves only the next hop, and routers keep the IP addresses while rewriting the Ethernet header and decrementing the TTL. A host's forwarding table decides everything: a missing route sends packets out by the management default route (Exp~2), and a suboptimal one is fixed by ICMP Redirect only if the host accepts it (Exp~4). NAT is what lets the private bench networks reach the lab network, and DNS works independently of them through the management network. Our FTP client completes the RFC 959~\cite{rfc959} dialogue with two TCP connections and fills the 100\,Mbit/s path; when two downloads share it, TCP congestion control keeps the total at the link rate and gives the newcomer bandwidth, though not an equal share in 60\,s.
+
+\textbf{Difficulties.} Some steps did not work as the guide describes, and the captures helped us find why. After a reset RC already had a masquerade rule, so disabling only ours left NAT working; both had to be disabled. The DNS name in the guide (\texttt{services.netlab.fe.up.pt}) does not exist on the server, which we confirmed with \texttt{nslookup} and solved by using its address. \texttt{/etc/resolv.conf} on the tuxes is managed by \texttt{systemd-resolved} and pointed to a local stub (127.0.0.53), so it had to be overwritten. \texttt{systemctl restart networking} does not remove the addresses and routes added with \texttt{ifconfig} and \texttt{route}; they have to be flushed (\texttt{ip addr flush}, \texttt{ip neigh flush}) before reusing a bench. Finally, when a ping failed in Exp~2, \texttt{ip route get} showed that it was leaving through the management interface, which explained why nothing appeared in the capture of \texttt{if\_e1}.
+
+\begin{thebibliography}{9}\small\setlength{\itemsep}{0pt}
+\bibitem{guide} M. Ricardo, F. B. Teixeira, E. N. Almeida. \emph{Lab 2 -- Computer Networks}, lab guide v7.2, FEUP, 2026.
+\bibitem{rfc959} J. Postel, J. Reynolds. \emph{File Transfer Protocol (FTP)}, \href{https://www.rfc-editor.org/rfc/rfc959}{RFC 959}, 1985.
+\bibitem{rfc1738} T. Berners-Lee et al. \emph{Uniform Resource Locators (URL)}, \href{https://www.rfc-editor.org/rfc/rfc1738}{RFC 1738}, 1994.
+\bibitem{rfc793} J. Postel. \emph{Transmission Control Protocol}, \href{https://www.rfc-editor.org/rfc/rfc793}{RFC 793}, 1981.
+\end{thebibliography}
+
+\noindent\textbf{Declaration on the use of AI.} We used Claude (Anthropic LLM model) to help prepare lab guide steps, help diagnose some issues during the lab experiments, as well as deciding the exact filters to apply to Wireshark.
+
+% ===================================================================== ANNEXES
+\clearpage
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\section{Configuration commands}
+\label{ann:cmds}
+Commands per experiment, in the guide's notation: $Y$ is the bench number (7 in Exp 1--3, 12 in Exp 4--5, 6 in Exp 6) and \texttt{etherN(tuxYn)} is the switch port where that interface is plugged. MikroTik commands are typed in the GTKterm console (/dev/ttyS0, 115200 baud, user \texttt{admin}, empty password) after \texttt{/system reset-configuration}.
+
+\subsection{\texorpdfstring{\protect\hyperref[sec:e1]{Experiment 1}}{Experiment 1}}
+\label{ann:a1}
+\begin{lstlisting}
+# cables: tuxY3 E1 and tuxY4 E1 -> switch (default bridge)
+sudo ifconfig if_e1 172.16.Y0.1/24        # tuxY3
+sudo ifconfig if_e1 172.16.Y0.254/24      # tuxY4
+ping -c 4 172.16.Y0.254; route -n; arp -a # tuxY3
+sudo arp -d 172.16.Y0.254                 # tuxY3, then capture on if_e1 and:
+ping 172.16.Y0.254                        # a few seconds -> exp1_ping.pcapng
+\end{lstlisting}
+\subsection{\texorpdfstring{\protect\hyperref[sec:e2]{Experiment 2}}{Experiment 2}}
+\label{ann:a2}
+\begin{lstlisting}
+# cable: tuxY2 E1 -> switch
+sudo ifconfig if_e1 172.16.Y1.1/24        # tuxY2
+# switch
+/interface bridge add name=bridgeY0
+/interface bridge add name=bridgeY1
+/interface bridge port remove [find interface=etherN(tuxY3)]
+/interface bridge port remove [find interface=etherN(tuxY4)]
+/interface bridge port remove [find interface=etherN(tuxY2)]
+/interface bridge port add bridge=bridgeY0 interface=etherN(tuxY3)
+/interface bridge port add bridge=bridgeY0 interface=etherN(tuxY4)
+/interface bridge port add bridge=bridgeY1 interface=etherN(tuxY2)
+/interface bridge port print brief
+# tuxY3, capture on if_e1 -> exp2_ping.pcapng
+ping -c 5 172.16.Y0.254                   # 0% loss
+ping -c 5 172.16.Y1.1                     # 100% loss
+ip route get 172.16.Y1.1                  # via 10.227.20.254 dev if_mng
+ping -b 172.16.Y0.255                     # tuxY3, captures on 3 tuxes -> exp2_bcast_tux3_tux{2,3,4}
+ping -b 172.16.Y1.255                     # tuxY2, captures on 3 tuxes -> exp2_bcast_tux2_tux{2,3,4}
+\end{lstlisting}
+\subsection{\texorpdfstring{\protect\hyperref[sec:e3]{Experiment 3}}{Experiment 3}}
+\label{ann:a3}
+\begin{lstlisting}
+# cable: tuxY4 E2 -> switch; switch:
+/interface bridge port remove [find interface=etherN(tuxY4 E2)]
+/interface bridge port add bridge=bridgeY1 interface=etherN(tuxY4 E2)
+# tuxY4
+sudo ifconfig if_e2 172.16.Y1.253/24
+sudo sysctl net.ipv4.ip_forward=1
+sudo sysctl net.ipv4.icmp_echo_ignore_broadcasts=0
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -F FORWARD
+sudo route add -net 172.16.Y1.0/24 gw 172.16.Y0.254   # tuxY3
+sudo route add -net 172.16.Y0.0/24 gw 172.16.Y1.253   # tuxY2
+# tuxY3, capture on tuxY3.if_e1 -> exp3_steps567.pcapng
+ping -c 3 172.16.Y0.254; ping -c 3 172.16.Y1.253; ping -c 3 172.16.Y1.1
+sudo ip neigh flush all                   # on the 3 tuxes
+ping 172.16.Y1.1                          # tuxY3, a few seconds; captures on tuxY4 if_e1 and if_e2
+\end{lstlisting}
+\subsection{\texorpdfstring{\protect\hyperref[sec:e4]{Experiment 4}}{Experiment 4}}
+\label{ann:a4}
+\begin{lstlisting}
+# cables: RC ether1 -> patch panel port 24 (blue RJ45 cable, lab network), RC ether2 -> switch; switch:
+/interface bridge port remove [find interface=etherN(RC ether2)]
+/interface bridge port add bridge=bridgeY1 interface=etherN(RC ether2)
+# RC
+/ip address add address=172.16.1.Y1/24 interface=ether1
+/ip address add address=172.16.Y1.254/24 interface=ether2
+/ip route add dst-address=172.16.Y0.0/24 gateway=172.16.Y1.253
+/ip route add dst-address=0.0.0.0/0 gateway=172.16.1.254
+/ip address print; /ip route print; /ip firewall nat print   # Fig. C.13
+/ip firewall nat add chain=srcnat action=masquerade out-interface=ether1
+# tuxes (besides the configuration of Exp 1-3)
+sudo route add -net 172.16.1.0/24 gw 172.16.Y0.254    # tuxY3
+sudo route add -net 172.16.1.0/24 gw 172.16.Y1.254    # tuxY4 and tuxY2
+# step 3, tuxY3 -> exp4_ping_all.pcapng
+ping -c 3 172.16.Y0.254; ping -c 3 172.16.Y1.253; ping -c 3 172.16.Y1.1
+ping -c 3 172.16.Y1.254; ping -c 3 172.16.1.Y1
+# step 4, tuxY2 (captures on tuxY2.if_e1)
+sudo sysctl net.ipv4.conf.if_e1.accept_redirects=0
+sudo sysctl net.ipv4.conf.all.accept_redirects=0
+sudo route del -net 172.16.Y0.0/24 gw 172.16.Y1.253
+sudo route add -net 172.16.Y0.0/24 gw 172.16.Y1.254   # via RC
+ping -c 5 172.16.Y0.1; traceroute -n 172.16.Y0.1      # -> exp4_via_rc.pcapng
+sudo route del -net 172.16.Y0.0/24 gw 172.16.Y1.254
+sudo route add -net 172.16.Y0.0/24 gw 172.16.Y1.253   # back via tuxY4
+traceroute -n 172.16.Y0.1
+sudo route del -net 172.16.Y0.0/24 gw 172.16.Y1.253
+sudo route add -net 172.16.Y0.0/24 gw 172.16.Y1.254   # via RC again
+sudo sysctl net.ipv4.conf.if_e1.accept_redirects=1
+sudo sysctl net.ipv4.conf.all.accept_redirects=1
+sudo ip route flush cache
+ping -c 5 172.16.Y0.1; ip route get 172.16.Y0.1       # -> exp4_redirect.pcapng
+# afterwards: route via 172.16.Y1.253 and accept_redirects=0 restored
+# steps 5-7
+ping -c 3 172.16.1.10                     # tuxY3, NAT on
+/ip firewall nat disable 0                # RC: the defconf rule
+/ip firewall nat disable 1                # RC: our rule
+ping -c 3 172.16.1.10                     # tuxY3 -> exp4_nat_off.pcapng
+/ip firewall nat enable 0                 # RC: NAT back on for Exp 5 and 6
+\end{lstlisting}
+\subsection{\texorpdfstring{\protect\hyperref[sec:e5]{Experiment 5}}{Experiment 5}}
+\label{ann:a5}
+\begin{lstlisting}
+ls -l /etc/resolv.conf; cat /etc/resolv.conf          # systemd-resolved, 127.0.0.53
+echo "nameserver 10.227.20.3" | sudo tee /etc/resolv.conf   # tuxY3, tuxY4, tuxY2
+ping -c 3 ftp.netlab.fe.up.pt                         # -> 172.16.1.10
+nslookup services.netlab.fe.up.pt 10.227.20.3         # NXDOMAIN
+ping -c 3 www.wikipedia.org                           # capture on tuxY3.if_mng -> exp5_dns.pcapng
+\end{lstlisting}
+\subsection{\texorpdfstring{\protect\hyperref[sec:e6]{Experiment 6 (network of Exp 1--5)}}{Experiment 6 (network of Exp 1--5)}}
+\label{ann:a6}
+\begin{lstlisting}
+# tuxY3 and tuxY2: extract the source code of the download application, then
+make clean
+make
+# tuxY3, capture on if_e1 -> exp6_download.pcapng
+download ftp://ftp.netlab.fe.up.pt/<file of 786 KB>
+md5sum <file>                             # same MD5 as on the server
+# two downloads, captures with snap length 96 on tuxY3.if_e1 and tuxY2.if_e1
+download ftp://ftp.netlab.fe.up.pt/<file of 6.5 GB>   # tuxY3
+download ftp://ftp.netlab.fe.up.pt/<file of 6.5 GB>   # tuxY2, ~12 s later
+# Ctrl+C on tuxY2 after 60 s, then on tuxY3; delete the partial files
+\end{lstlisting}
+
+\section{Captured logs}
+\label{ann:logs}
+Every capture file name below, and in the text, is a link that downloads that capture. The long download of tux63 (104\,MB) is provided compressed (\texttt{.pcapng.gz}), which Wireshark opens directly.
+
+{\footnotesize
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.12\linewidth}@{}}
+\toprule
+File & Content & Figures\\ \midrule\endhead
+\logf{exp1_ping.pcapng} & tux73.\texttt{if\_e1}, ping tux74 after \texttt{arp -d} & \ref{fig:e1ws}, \ref{fig:e1detail}\\
+\logf{exp2_ping.pcapng} & tux73.\texttt{if\_e1}, ping tux74 and tux72 & \ref{fig:e2ping}\\
+\logf{exp2_bcast_tux3_tux3.pcapng}\newline \logf{exp2_bcast_tux3_tux4.pcapng}\newline \logf{exp2_bcast_tux3_tux2.pcapng} & broadcast ping from tux73, captured on tux73, tux74, tux72 & \ref{fig:e2b3}\\
+\logf{exp2_bcast_tux2_tux2.pcapng}\newline \logf{exp2_bcast_tux2_tux3.pcapng}\newline \logf{exp2_bcast_tux2_tux4.pcapng} & broadcast ping from tux72, captured on tux72, tux73, tux74 & \ref{fig:e2b2}\\
+\logf{exp3_steps567.pcapng} & tux73.\texttt{if\_e1}, ping to the 3 interfaces & \ref{fig:e3s567}\\
+\logf{exp3_tux4_if_e1.pcapng}\newline \logf{exp3_tux4_if_e2.pcapng} & both interfaces of tux74, ping tux73 $\rightarrow$ tux72 & \ref{fig:e3e1e2}\\
+\logf{exp4_ping_all.pcapng} & tux123.\texttt{if\_e1}, ping to all interfaces & \ref{fig:e4all}\\
+\logf{exp4_via_rc.pcapng} & tux122.\texttt{if\_e1}, route via RC, redirects ignored & \ref{fig:e4viarcws}\\
+\logf{exp4_redirect.pcapng} & tux122.\texttt{if\_e1}, route via RC, redirects accepted & \ref{fig:e4redirws}\\
+\logf{exp4_nat_off.pcapng} & tux123.\texttt{if\_e1}, ping FTP server without NAT & \ref{fig:e4natws}\\
+\logf{exp5_dns.pcapng} & tux123.\texttt{if\_mng}, \texttt{ping www.wikipedia.org} & \ref{fig:e5ws}, \ref{fig:e5detail}\\
+\logf{exp6_download.pcapng} & tux63.\texttt{if\_e1}, download of the 786\,KB file & \ref{fig:ftp}, \ref{fig:e6conn}, \ref{fig:e6arq}--\ref{fig:e6tput}\\
+\logf{exp6_two_downloads.pcapng.gz} & tux63.\texttt{if\_e1}, long download with tux62's in parallel & \ref{fig:e6two}\\
+\logf{exp6_two_downloads_tux2.pcapng} & tux62.\texttt{if\_e1}, the second download & \ref{fig:e6two}\\
+\logf{exp6_two_downloads_merged.pcapng.gz} & the two captures above merged (\texttt{mergecap}) on one clock & \ref{fig:e6two}\\ \bottomrule
+\end{xltabular}}
+
+\section{Screenshots}
+\label{ann:figs}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{C.\arabic{figure}}
+
+\subsection*{\texorpdfstring{\protect\hyperref[sec:e1]{Experiment 1 (bench 7)}}{Experiment 1 (bench 7)}}
+\shot{e1_frame_detail_ws}{0.45}{\texttt{exp1\_ping.pcapng}: frames 13 (ARP, 42 bytes, sent by tux73) and 15 (ICMP, 98 bytes on wire), with the layers of frame 15: Ethernet II, IPv4, ICMP.}{fig:e1detail}
+\shot[0.7\linewidth]{e1_tux3_route_arp}{0.3}{tux73: \texttt{route -n} and \texttt{arp -a}.}{fig:e1tables}
+
+\subsection*{\texorpdfstring{\protect\hyperref[sec:e2]{Experiment 2 (bench 7)}}{Experiment 2 (bench 7)}}
+\shot[0.7\linewidth]{e2_switch_bridge_ports}{0.35}{Switch: \texttt{/interface bridge port print brief}, ether18 and ether24 in bridge70, ether12 in bridge71.}{fig:e2ports}
+\shot[0.7\linewidth]{e2_tux3_pings_routes}{0.4}{tux73: ping to tux74 (0\,\% loss) and to tux72 (100\,\% loss), \texttt{ip route get 172.16.71.1} (via \texttt{if\_mng}) and \texttt{route -n}.}{fig:e2pings}
+\shot{e2_ping_ws}{0.3}{\texttt{exp2\_ping.pcapng} (tux73.\texttt{if\_e1}), filter \texttt{arp || icmp}: only the ping to tux74 appears.}{fig:e2ping}
+\begin{figure}[H]\centering
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=\linewidth,height=0.2\textheight,keepaspectratio]{figs/e2_bcast_tux3_on_tux3_ws}\caption{captured on tux73}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=\linewidth,height=0.2\textheight,keepaspectratio]{figs/e2_bcast_tux3_on_tux4_ws}\caption{captured on tux74}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=\linewidth,height=0.2\textheight,keepaspectratio]{figs/e2_bcast_tux3_on_tux2_ws}\caption{captured on tux72: no ICMP packet}\end{subfigure}
+\caption{\texttt{ping -b 172.16.70.255} from tux73, filter \texttt{icmp} (\texttt{exp2\_bcast\_tux3\_tux\{3,4,2\}.pcapng}).}\label{fig:e2b3}
+\end{figure}
+\begin{figure}[H]\centering
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=\linewidth,height=0.2\textheight,keepaspectratio]{figs/e2_bcast_tux2_on_tux2_ws}\caption{captured on tux72: requests without reply}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=\linewidth,height=0.2\textheight,keepaspectratio]{figs/e2_bcast_tux2_on_tux3_ws}\caption{captured on tux73: no ICMP packet}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=\linewidth,height=0.2\textheight,keepaspectratio]{figs/e2_bcast_tux2_on_tux4_ws}\caption{captured on tux74: no ICMP packet}\end{subfigure}
+\caption{\texttt{ping -b 172.16.71.255} from tux72, filter \texttt{icmp} (\texttt{exp2\_bcast\_tux2\_tux\{2,3,4\}.pcapng}).}\label{fig:e2b2}
+\end{figure}
+
+\subsection*{\texorpdfstring{\protect\hyperref[sec:e3]{Experiment 3 (bench 7)}}{Experiment 3 (bench 7)}}
+\shot[0.7\linewidth]{e3_tux4_router_cfg}{0.3}{tux74: IP forwarding on, echo-ignore-broadcasts off, FORWARD chain with policy ACCEPT.}{fig:e3cfg}
+\begin{figure}[H]\centering
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=0.62\linewidth]{figs/e3_tux3_route}\caption{tux73}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=0.62\linewidth]{figs/e3_tux4_route}\caption{tux74}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=0.62\linewidth]{figs/e3_tux2_route}\caption{tux72}\end{subfigure}
+\caption{\texttt{route -n} on the three tuxes.}\label{fig:e3routes}
+\end{figure}
+\shot{e3_steps567_ws}{0.35}{\texttt{exp3\_steps567.pcapng} (tux73.\texttt{if\_e1}), filter \texttt{arp || icmp}: pings to 172.16.70.254, 172.16.71.253 (TTL 64) and 172.16.71.1 (TTL 63).}{fig:e3s567}
+\begin{figure}[H]\centering
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=\linewidth]{figs/e3_tux4_if_e1_ws}\caption{\texttt{exp3\_tux4\_\texttt{if\_e1}.pcapng}, network 172.16.70.0/24}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=\linewidth]{figs/e3_tux4_if_e2_ws}\caption{\texttt{exp3\_tux4\_\texttt{if\_e2}.pcapng}, network 172.16.71.0/24}\end{subfigure}
+\caption{Ping tux73 $\rightarrow$ tux72 captured on both interfaces of tux74, filter \texttt{arp || icmp}.}\label{fig:e3e1e2}
+\end{figure}
+\begin{figure}[H]\centering
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=0.62\linewidth]{figs/e3_tux3_arp}\caption{tux73}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering\includegraphics[width=0.62\linewidth]{figs/e3_tux2_arp}\caption{tux72}\end{subfigure}
+\caption{\texttt{arp -a} after the ping: each host only knows tux74's MAC on its network.}\label{fig:e3arp}
+\end{figure}
+
+\subsection*{\texorpdfstring{\protect\hyperref[sec:e4]{Experiment 4 (bench 12)}}{Experiment 4 (bench 12)}}
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\linewidth,trim=0 568 0 0,clip]{figs/e4_rc_config}\\[-1pt]
+\includegraphics[width=0.6\linewidth,trim=0 0 0 396,clip]{figs/e4_rc_config}
+\caption{RC: \texttt{/ip address print}, \texttt{/ip route print} and \texttt{/ip firewall nat print} (blank lines between the commands cut out). At this point only the \texttt{defconf} NAT rule existed.}\label{fig:e4rc}\end{figure}
+\shot{e4_ping_all_ws}{0.4}{\texttt{exp4\_ping\_all.pcapng} (tux123.\texttt{if\_e1}), filter \texttt{icmp \&\& icmp.seq == 1}: one request/reply per interface.}{fig:e4all}
+\shot[0.7\linewidth]{e4_tux2_via_rc_term}{0.3}{tux122: ping and \texttt{traceroute} to tux123 via RC, redirects ignored.}{fig:e4viarc}
+\shot{e4_via_rc_ws}{0.4}{\texttt{exp4\_via\_rc.pcapng} (tux122.\texttt{if\_e1}): requests to RC's MAC, replies from tux124's MAC, and RC's Redirects.}{fig:e4viarcws}
+\shot[0.7\linewidth]{e4_redirect_term}{0.3}{tux122: ping with redirects accepted and \texttt{ip route get 172.16.120.1} (cached route, \texttt{redirected}).}{fig:e4redirterm}
+\begin{figure}[H]\centering
+\begin{subfigure}{0.48\linewidth}\centering\includegraphics[width=\linewidth]{figs/e4_rc_nat_disabled}\caption{RC: both NAT rules disabled (X)}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\centering\includegraphics[width=\linewidth]{figs/e4_nat_off_term}\caption{tux123: ping to 172.16.1.10, 100\,\% loss}\end{subfigure}
+\caption{NAT disabled.}\label{fig:e4natoff}
+\end{figure}
+\shot{e4_nat_off_ws}{0.35}{\texttt{exp4\_nat\_off.pcapng} (tux123.\texttt{if\_e1}): only Echo Requests, no reply.}{fig:e4natws}
+
+\subsection*{\texorpdfstring{\protect\hyperref[sec:e5]{Experiment 5 (bench 12)}}{Experiment 5 (bench 12)}}
+\begin{figure}[H]\centering
+\begin{subfigure}{0.62\linewidth}\centering\includegraphics[width=\linewidth]{figs/e5_resolv_default}\caption{original file (systemd-resolved, 127.0.0.53)}\end{subfigure}\hfill
+\begin{subfigure}{0.34\linewidth}\centering\includegraphics[width=\linewidth]{figs/e5_resolv_conf}\caption{after the change}\end{subfigure}
+\caption{tux123: \texttt{/etc/resolv.conf}.}\label{fig:e5resolv}
+\end{figure}
+\shot[0.7\linewidth]{e5_ping_ftp_nxdomain}{0.3}{tux123: \texttt{ping ftp.netlab.fe.up.pt} works; \texttt{services.netlab.fe.up.pt} gives NXDOMAIN.}{fig:e5nx}
+\shot{e5_dns_detail_ws}{0.5}{\texttt{exp5\_dns.pcapng}: detail of the A response (frame 865): ID 0xd39c, CNAME and A records with TTLs.}{fig:e5detail}
+
+\subsection*{\texorpdfstring{\protect\hyperref[sec:e6]{Experiment 6 (bench 6)}}{Experiment 6 (bench 6)}}
+\shot[0.85\linewidth]{e6_download_term}{0.35}{tux63: successful download, file size and MD5. This is a later run of the same command than the one in \texttt{exp6\_download.pcapng} (here the 227 reply gave port 45749).}{fig:e6term}
+\shot{e6_arq_ws}{0.45}{\texttt{exp6\_download.pcapng}, filter \texttt{tcp.stream eq 1}: Seq, Ack, Win and bytes in flight of the data connection.}{fig:e6arq}
+\shot{e6_stevens_ws}{0.4}{Statistics, TCP Stream Graphs, Stevens: sequence number over time of the data connection (786\,KB in 69\,ms).}{fig:e6stevens}
+\shot{e6_throughput_ws}{0.4}{Statistics, TCP Stream Graphs, Throughput (moving average 5\,ms) of the data connection.}{fig:e6tput}
+\shot{e6_two_downloads_term}{0.25}{tux62 (left) and tux63 (right) downloading the 6.5\,GB file at the same time.}{fig:e6twoterm}
+
+\end{document}
